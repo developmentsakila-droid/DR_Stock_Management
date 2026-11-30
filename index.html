@@ -179,15 +179,16 @@
 
 
 
-        <div id="card-delivery-plan" onclick="switchTab('deliveryPlan')" class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
-            <div class="w-12 h-12 rounded-2xl bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center text-xl font-bold border border-orange-500/20">
-                <i class="fa-solid fa-location-arrow"></i>
-            </div>
-            <div class="space-y-1">
-                <h4 class="font-extrabold text-base text-slate-900 dark:text-white">Delivery Plan</h4>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Select delivery plan, change plan, and update status online.</p>
-            </div>
-        </div>
+        <div id="card-delivery-plan" onclick="openExternalDeliveryPlan()" class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
+    <div class="w-12 h-12 rounded-2xl bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center text-xl font-bold border border-orange-500/20">
+        <i class="fa-solid fa-location-arrow"></i>
+    </div>
+    <div class="space-y-1">
+        <h4 class="font-extrabold text-base text-slate-900 dark:text-white">Delivery Plan</h4>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Select delivery plan, change plan, and update status online.</p>
+    </div>
+</div>
+
 
         <div id="card-schedule" onclick="switchTab('schedule')" class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
             <div class="w-12 h-12 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center text-xl font-bold border border-purple-500/20">
@@ -1780,6 +1781,8 @@ let CALENDAR_DATES = [];
     
     const access1 = ["executive", "manager"];
     const access_admin = ["executive", "manager", "admin"];
+    const access_driver = ["executive", "manager", "admin", "driver"];
+    
     
     document.addEventListener("DOMContentLoaded", () => {
         initTheme();
@@ -6163,6 +6166,18 @@ async function saveBatchAttendanceRows() {
         setButtonLoading(btn, false, '<i class="fa-solid fa-floppy-disk"></i> Save All Attendance');
     }
 }
+
+
+function openExternalDeliveryPlan() {
+    const userLevel = String(loggedInUser?.user_level || "").trim().toLowerCase();
+    const isAuthorized = access_driver.includes(userLevel);
+    if (!isAuthorized) {
+        alert("Access denied to this module.");
+        return;
+    }
+    window.location.href = "http://124.43.64.119:3000/?tab=deliveryPlana";
+}
+
 </script>
 
 </body>
