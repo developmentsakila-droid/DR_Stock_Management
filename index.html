@@ -6593,7 +6593,7 @@ function renderLeaveTable() {
         
         return `
                 <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                    <td class="p-3 font-mono font-bold text-red-600 dark:text-red-400">${formatCustomDateTime(r['Leave Date'] || r.leaveDate) || '-'}</td>
+                    <td class="p-3 font-bold text-rose-600 dark:text-rose-400">${formatCustomDateTime(r['Leave Date'] || r.leaveDate) || '-'}</td>
                     <td class="p-3"><span class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold border ${badgeClass}">${st}</span></td>
                     <td class="p-3 font-mono">${formatCleanTime(r['Time From'] || r.timeFrom) || '-'}</td>
                     <td class="p-3 font-mono">${formatCleanTime(r['Time To'] || r.timeTo) || '-'}</td>
