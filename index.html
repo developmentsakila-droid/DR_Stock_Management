@@ -174,8 +174,6 @@
             </div>
         </div>
         
-        
-        
 
 
 
@@ -252,7 +250,19 @@
             </div>
         </div>
         
-       
+               
+        
+        <div id="card-leave-request" onclick="switchTab('leaveRequest')" class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
+    <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl font-bold border border-rose-500/20">
+        <i class="fa-solid fa-calendar-minus"></i>
+    </div>
+    <div class="space-y-1">
+        <h4 class="font-extrabold text-base text-slate-900 dark:text-white">Leave Request</h4>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Submit employee leave requests and view leave history logs.</p>
+    </div>
+</div>
+
+
     </div>
     
     
@@ -599,6 +609,12 @@
     </section>
 </div>
 
+
+
+
+
+
+
 <!-- Modal: Add Vehicle Maintenance Request -->
 <div id="maintenanceModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
     <div class="glass-card dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 text-slate-900 dark:text-slate-100">
@@ -665,6 +681,123 @@
     </div>
 </div>
 
+
+
+
+<!-- ================= TAB: LEAVE REQUEST ================= -->
+<div id="sectionLeaveRequest" class="space-y-4 hidden">
+    <!-- Leave Request Form Card -->
+    <section class="glass-card dark:bg-gray-900/90 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3.5">
+            <div>
+                <h4 class="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-minus text-rose-500"></i> Employee Leave Request
+                </h4>
+                <p class="text-xs text-slate-500 font-medium">Select employee details and submit leave records to the "Leave" sheet.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="fetchLeaveData()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white font-extrabold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate"></i> Refresh
+                </button>
+                <button type="button" onclick="switchTab('dashboard')" class="px-3.5 py-2 bg-rose-800 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Back
+                </button>
+            </div>
+        </div>
+
+        <form id="leaveRequestForm" onsubmit="handleLeaveFormSubmit(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">EPF No *</label>
+                    <select id="leaveEpf" onchange="onLeaveEmployeeSelect('epf', this.value)" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white">
+                        <option value="">-- Select EPF --</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Employee Name *</label>
+                    <select id="leaveEmpName" onchange="onLeaveEmployeeSelect('employee name', this.value)" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white">
+                        <option value="">-- Select Employee --</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Designation *</label>
+                    <input type="text" id="leaveDesignation" required readonly placeholder="Auto-filled" class="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div>
+                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Leave Date *</label>
+                    <input type="date" id="leaveDate" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Status *</label>
+                    <select id="leaveStatus" onchange="toggleLeaveTimeFields(this.value)" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white">
+                        <option value="Full Day">Full Day</option>
+                        <option value="Half Day">Half Day</option>
+                        <option value="Short Leave">Short Leave</option>
+                        <option value="Medical">Medical</option>
+                    </select>
+                </div>
+                <div id="leaveTimeFromWrap" class="hidden">
+                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Time From *</label>
+                    <input type="time" id="leaveTimeFrom" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono font-bold">
+                </div>
+                <div id="leaveTimeToWrap" class="hidden">
+                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Time To *</label>
+                    <input type="time" id="leaveTimeTo" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono font-bold">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Next Work Date *</label>
+                    <input type="date" id="leaveNextWorkDate" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                <div class="sm:col-span-3">
+                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Reason *</label>
+                    <input type="text" id="leaveReason" required placeholder="Enter reason for leave..." class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold">
+                </div>
+                <div>
+                    <button type="submit" id="saveLeaveBtn" class="w-full py-2.5 bg-red-700 hover:bg-red-800 text-white font-extrabold rounded-xl text-xs shadow-lg transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-paper-plane"></i> Submit Leave
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <!-- Leave Records Table Card -->
+    <section class="glass-card dark:bg-gray-900/90 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-xl space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h5 class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <i class="fa-solid fa-table-list text-red-500"></i> Leave History Records
+            </h5>
+            <input type="text" id="leaveSearchInput" oninput="renderLeaveTable()" placeholder="Search EPF, employee name, status..." class="px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold w-full sm:w-64">
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 text-[11px] font-extrabold uppercase">
+                        <th class="p-3">Leave Date</th>
+                        <th class="p-3">Status</th>
+                        <th class="p-3">Time From</th>
+                        <th class="p-3">Time To</th>
+                        <th class="p-3">EPF</th>
+                        <th class="p-3">Designation</th>
+                        <th class="p-3">Employee Name</th>
+                        <th class="p-3">Reason</th>
+                        <th class="p-3">Next Work Date</th>
+                    </tr>
+                </thead>
+                <tbody id="leaveTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+                    <tr><td colspan="9" class="text-center py-8 text-slate-400">Loading leave records...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
 
 
 
@@ -1193,8 +1326,15 @@
                 <input type="text" id="reportWeekNo" placeholder="Week No" value="43" class="px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold w-16 text-center">
                 </div>
                 
+               
+                
                 <div class="flex items-center gap-2">
                 <div class="gap-2 pt-2 flex justify-end">
+                    
+                     <button onclick="switchTab('leaveRequest')" class="px-3.5 py-2 bg-rose-400 dark:bg-red-900 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition flex justify-end">
+     <i class="fa-solid fa-calendar-minus mr-1"></i> Leave Request
+ </button>
+                    
                      <button onclick="fetchDeliveryScheduleReport()" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition">
      <i class="fa-solid fa-rotate-right mr-1"></i> Reload
  </button>
@@ -1803,7 +1943,7 @@ window.addEventListener('popstate', (event) => {
         return;
     }
     
-    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'customerForm', 'vehicleMaintenance'];
+    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'customerForm', 'vehicleMaintenance', 'leaveRequest'];
     let currentActiveTab = 'dashboard';
     
     for (const s of activeSections) {
@@ -2119,6 +2259,7 @@ window.addEventListener('popstate', (event) => {
             { id: 'card-login-activity', keyword: 'login activity' },
             { id: 'card-delivery-summary', keyword: 'delivery summary' },
             { id: 'card-attendance', keyword: 'attendance sum' },
+            { id: 'card-leave-request', keyword: 'leave request' },
             { id: 'card-vehicle-maintenance', keyword: 'vehicle maintenance' }
         ];
 
@@ -2166,7 +2307,13 @@ window.addEventListener('popstate', (event) => {
             }
         }
       
-        const sections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'vehicleMaintenance'];
+const sections = [
+    'dashboard', 'delivery', 'stock', 'vehicle', 'schedule',
+    'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance',
+    'deliveryScheduleSummary', 'totalPlanSummary', 'vehicleMaintenance',
+    'leaveRequest' 
+];
+
         sections.forEach(s => {
             const el = document.getElementById(`section${s.charAt(0).toUpperCase() + s.slice(1)}`);
             if (el) el.classList.toggle('hidden', s !== tab);
@@ -2258,6 +2405,14 @@ if (monthSelect) {
             loadScheduleSummaryData();
             document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'deliveryScheduleSummary');
         }
+
+
+
+else if (tab === 'leaveRequest') {
+    initLeaveRequestTab();
+    document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'leaveRequest');
+}
+
 
         else if (tab === 'totalPlanSummary') {
             initTotalPlanSummaryData();
@@ -2447,6 +2602,8 @@ if (monthSelect) {
         loginRecords = data.loginData || [];
         warehouseActions = data.warehouseActions || [];
         loginActivityRecords = data.loginActivity || [];
+        globalLeaveData = data.leave || [];
+        
         
         const planRouteMap = {};
         const completedPlans = new Set();
@@ -3644,7 +3801,7 @@ function openReportModal() {
 function closeReportModal() {
     document.getElementById('reportModal').classList.add('hidden');
     
-    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'vehicleMaintenance'];
+    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'vehicleMaintenance', 'leaveRequest'];
     let currentTab = 'dashboard';
     for (const s of activeSections) {
         if (s === 'dashboard') continue;
@@ -4004,15 +4161,55 @@ function formatDDMMYYYY(val) {
 }
 
 
-function fetchDeliveryScheduleReport(weekNo) {
+function normalizeMatchDate(dateVal) {
+    if (!dateVal) return '';
+    const iso = extractDateInputVal(dateVal);
+    if (iso) return iso;
+    const formatted = formatCustomDateTime(dateVal);
+    return String(formatted || '').replace(/\//g, '-').trim();
+}
+
+function isEmployeeOnLeaveOnDate(empName, scheduleDate) {
+    const cleanName = String(empName || '').trim().toLowerCase();
+    const cleanDate = normalizeMatchDate(scheduleDate);
+    if (!cleanName || cleanName === '-' || !cleanDate) return false;
+
+    const leaveList = Array.isArray(globalLeaveData) ? globalLeaveData : [];
+    return leaveList.some(item => {
+        const leaveEmp = String(
+            item['Employee Name'] || item.employeeName || item.name || item.Name || ''
+        ).trim().toLowerCase();
+        const leaveDate = normalizeMatchDate(
+            item['Leave Date'] || item.leaveDate || item.date || item.Date || ''
+        );
+        return leaveEmp === cleanName && leaveDate === cleanDate;
+    });
+}
+
+async function fetchDeliveryScheduleReport(weekNo) {
     const userLevel = String(loggedInUser?.user_level || "").trim().toLowerCase();
     const isAuthorized = access_admin.includes(userLevel);
-
-    
 
     if (!weekNo) weekNo = document.getElementById('reportWeekNo').value || "43";
     const container = document.getElementById('scheduleReportResult');
     container.innerHTML = '<p class="text-center text-purple-500 font-bold text-xs py-8"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading....</p>';
+
+    if (!Array.isArray(globalLeaveData) || globalLeaveData.length === 0) {
+        try {
+            const cached = JSON.parse(localStorage.getItem('warehouse_portal_cache') || '{}');
+            if (Array.isArray(cached.leave) && cached.leave.length > 0) {
+                globalLeaveData = cached.leave;
+            } else {
+                const leaveRes = await fetch(`${API_URL}?action=getLeave&_t=${Date.now()}`);
+                const leaveJson = await leaveRes.json();
+                if (leaveJson.status === "success" && Array.isArray(leaveJson.leave)) {
+                    globalLeaveData = leaveJson.leave;
+                }
+            }
+        } catch (e) {
+            console.warn("Could not preload leave data for schedule comparison:", e);
+        }
+    }
 
     fetch(`${API_URL}?action=getDeliverySchedule&weekNo=${weekNo}`)
         .then(res => res.json())
@@ -4038,11 +4235,13 @@ function fetchDeliveryScheduleReport(weekNo) {
                     return;
                 }
                 document.getElementById('downloadScheduleCsvBtn').disabled = false;
-                
+
                 const vehicleOptions = `<option value="">-- --</option>` + vehicles.map(v => {
                     const vNo = v['Vehicle No'] || v.vehicleNo || '';
                     return `<option value="${vNo}">${vNo}</option>`;
                 }).join('');
+
+                const leaveRedClass = "text-rose-600 dark:text-rose-400 font-extrabold";
 
                 container.innerHTML = `
                     <table class="w-full text-xs text-left border-collapse" id="scheduleTable">
@@ -4066,14 +4265,14 @@ function fetchDeliveryScheduleReport(weekNo) {
                             ${data.schedule.map((r, idx) => {
                                 const statusClass = getDateStatusClass(r.Date);
                                 const currentLorry = r.Lorry || '';
-                                
-                                // Check if GSM KM is present / true / completed
+
+                                const driverOnLeave = isEmployeeOnLeaveOnDate(r.Driver, r.Date);
+                                const helperOnLeave = isEmployeeOnLeaveOnDate(r.Helper, r.Date);
+
                                 const gsmKmVal = String(r['GSM KM'] || '').trim();
                                 const isGsmCompleted = gsmKmVal !== '' && gsmKmVal !== '-' && gsmKmVal !== '0' && gsmKmVal.toLowerCase() !== 'false';
-                                
-                                // A row is editable ONLY if user is authorized AND GSM KM is NOT completed/true
                                 const canEditRow = isAuthorized && !isGsmCompleted;
-                                
+
                                 let rowVehicleOptions = vehicleOptions;
                                 if (currentLorry && !vehicles.some(v => (v['Vehicle No'] || v.vehicleNo) === currentLorry)) {
                                     rowVehicleOptions += `<option value="${currentLorry}" selected>${currentLorry}</option>`;
@@ -4086,20 +4285,25 @@ function fetchDeliveryScheduleReport(weekNo) {
                                     <td class="py-1.5 px-2 font-bold ${statusClass}">${formatCustomDateTime(r.Date)}</td>
                                     <td class="py-1.5 px-2 font-bold ${statusClass}">${r.No || '-'}</td>
                                     <td class="py-1.5 px-2 font-bold ${statusClass}">${r['Route Name'] || '-'}</td>
-                                    <td class="py-1.5 px-2 ${statusClass}">
-                                        ${canEditRow ? `<input type="text" data-field="Driver" value="${r.Driver || ''}" onchange="updateScheduleField(${idx}, 'Driver', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs w-24">` : `<span>${r.Driver || '-'}</span>`}
+
+                                    <td class="py-1.5 px-2 ${driverOnLeave ? leaveRedClass : statusClass}">
+                                        ${canEditRow
+                                            ? `<input type="text" data-field="Driver" value="${r.Driver || ''}" onchange="updateScheduleField(${idx}, 'Driver', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border ${driverOnLeave ? 'border-rose-500 text-rose-600 dark:text-rose-400 font-extrabold' : 'border-slate-200 dark:border-slate-800'} rounded-lg text-xs w-24">`
+                                            : `<span class="${driverOnLeave ? leaveRedClass : ''}">${r.Driver || '-'}</span>`}
                                     </td>
-                                    <td class="py-1.5 px-2 ${statusClass}">
-                                        ${canEditRow ? `<input type="text" data-field="Helper" value="${r.Helper || ''}" onchange="updateScheduleField(${idx}, 'Helper', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs w-24">` : `<span>${r.Helper || '-'}</span>`}
+                                    <td class="py-1.5 px-2 ${helperOnLeave ? leaveRedClass : statusClass}">
+                                        ${canEditRow
+                                            ? `<input type="text" data-field="Helper" value="${r.Helper || ''}" onchange="updateScheduleField(${idx}, 'Helper', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border ${helperOnLeave ? 'border-rose-500 text-rose-600 dark:text-rose-400 font-extrabold' : 'border-slate-200 dark:border-slate-800'} rounded-lg text-xs w-24">`
+                                            : `<span class="${helperOnLeave ? leaveRedClass : ''}">${r.Helper || '-'}</span>`}
                                     </td>
+
                                     <td class="py-1.5 px-2 font-mono ${statusClass}">${formatCustomTime(r.Time)}</td>
                                     <td class="py-1.5 px-2">
                                         ${canEditRow ? `<select data-field="Lorry" onchange="updateScheduleField(${idx}, 'Lorry', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-mono text-xs font-bold">${rowVehicleOptions}</select>` : `<span class="font-mono font-bold">${currentLorry || '-'}</span>`}
                                     </td>
                                     <td class="py-1.5 px-2 font-mono">
-                                     ${canEditRow ? `<input type="text" data-field="Special Note" value="${r['Special Note']}" onchange="updateScheduleField(${idx}, 'Special Note', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs w-20" placeholder="-">` : `<span>${r['Special Note']}</span>`}
-                                 </td>
-                                    
+                                        ${canEditRow ? `<input type="text" data-field="Special Note" value="${r['Special Note'] || ''}" onchange="updateScheduleField(${idx}, 'Special Note', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs w-20" placeholder="-">` : `<span>${r['Special Note'] || '-'}</span>`}
+                                    </td>
                                     <td class="py-1.5 px-2 font-mono">
                                         ${canEditRow ? `<input type="text" data-field="Start Time" value="${formatCleanTime(r['Start Time'])}" onchange="updateScheduleField(${idx}, 'Start Time', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs w-20" placeholder="hh:mm">` : `<span>${formatCleanTime(r['Start Time'])}</span>`}
                                     </td>
@@ -6177,6 +6381,228 @@ function openExternalDeliveryPlan() {
     }
     window.location.href = "http://124.43.64.119:3000/?tab=deliveryPlana";
 }
+
+
+let globalLeaveData = [];
+let leaveEmployeeDirectory = [];
+
+function initLeaveRequestTab() {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const leaveDateEl = document.getElementById('leaveDate');
+    if (leaveDateEl && !leaveDateEl.value) leaveDateEl.value = todayStr;
+    
+    const statusEl = document.getElementById('leaveStatus');
+if (statusEl) toggleLeaveTimeFields(statusEl.value);
+    // toggleLeaveTimeFields(document.getElementById('leaveStatus').value);
+    populateLeaveEmployeeDropdowns();
+    fetchLeaveData();
+    
+  
+
+
+
+
+}
+
+function populateLeaveEmployeeDropdowns() {
+    const map = new Map();
+    
+    // 1. Primary source: Employees_list (EPF, Designation, Employee Name)
+    (employees || []).forEach(emp => {
+        const epf = String(emp.EPF || emp.epf || emp.ETF || '').trim();
+        const name = String(emp['Employee Name'] || emp.employeeName || emp.name || '').trim();
+        const designation = String(emp.Designation || emp.designation || emp.role || '').trim();
+        if (epf || name) {
+            const key = (epf || name).toLowerCase();
+            map.set(key, { epf, designation, name });
+        }
+    });
+    
+    // 2. Fallback: pull unique staff from Attendance if Employees_list only has sales reps
+    if (map.size === 0 && Array.isArray(allAttendanceRecords)) {
+        allAttendanceRecords.forEach(r => {
+            const epf = String(r.ETF || r.etf || '').trim();
+            const name = String(r.Name || r.name || '').trim();
+            const designation = String(r.Category || r.category || '').trim();
+            if (epf || name) {
+                const key = (epf || name).toLowerCase();
+                if (!map.has(key)) map.set(key, { epf, designation, name });
+            }
+        });
+    }
+    
+    leaveEmployeeDirectory = Array.from(map.values());
+    
+    const epfSelect = document.getElementById('leaveEpf');
+    const nameSelect = document.getElementById('leaveEmpName');
+    if (!epfSelect || !nameSelect) return;
+    
+    epfSelect.innerHTML = `<option value="">-- Select EPF --</option>` +
+        leaveEmployeeDirectory
+        .filter(e => e.epf)
+        .map(e => `<option value="${e.epf}">${e.epf} (${e.name})</option>`)
+        .join('');
+    
+    nameSelect.innerHTML = `<option value="">-- Select Employee --</option>` +
+        leaveEmployeeDirectory
+        .filter(e => e.name)
+        .map(e => `<option value="${e.name}">${e.name}</option>`)
+        .join('');
+}
+
+function onLeaveEmployeeSelect(source, val) {
+    const epfSelect = document.getElementById('leaveEpf');
+    const nameSelect = document.getElementById('leaveEmpName');
+    const desigInput = document.getElementById('leaveDesignation');
+    
+    if (!val) {
+        epfSelect.value = '';
+        nameSelect.value = '';
+        desigInput.value = '';
+        return;
+    }
+    
+    const emp = leaveEmployeeDirectory.find(item =>
+        source === 'epf' ?
+        String(item.epf).trim() === String(val).trim() :
+        String(item.name).trim() === String(val).trim()
+    );
+    
+    if (emp) {
+        epfSelect.value = emp.epf || '';
+        nameSelect.value = emp.name || '';
+        desigInput.value = emp.designation || '';
+    }
+}
+
+function toggleLeaveTimeFields(status) {
+    const hideTime = (status === 'Full Day' || status === 'Medical');
+    const fromWrap = document.getElementById('leaveTimeFromWrap');
+    const toWrap = document.getElementById('leaveTimeToWrap');
+    const fromInput = document.getElementById('leaveTimeFrom');
+    const toInput = document.getElementById('leaveTimeTo');
+    
+    fromWrap.classList.toggle('hidden', hideTime);
+    toWrap.classList.toggle('hidden', hideTime);
+    
+    if (hideTime) {
+        fromInput.value = '';
+        toInput.value = '';
+        fromInput.removeAttribute('required');
+        toInput.removeAttribute('required');
+    } else {
+        fromInput.setAttribute('required', 'required');
+        toInput.setAttribute('required', 'required');
+    }
+}
+
+async function fetchLeaveData() {
+    const tbody = document.getElementById('leaveTableBody');
+    if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-red-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Loading leave records...</td></tr>`;
+    }
+    try {
+        const res = await fetch(`${API_URL}?action=getLeave&_t=${Date.now()}`);
+        const result = await res.json();
+        if (result.status === "success" && Array.isArray(result.leave)) {
+            globalLeaveData = result.leave;
+        }
+    } catch (err) {
+        console.error("Failed to fetch leave records:", err);
+    }
+    renderLeaveTable();
+}
+
+async function handleLeaveFormSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById('saveLeaveBtn');
+    setButtonLoading(btn, true, '<i class="fa-solid fa-paper-plane"></i> Submit Leave');
+    
+    const statusVal = document.getElementById('leaveStatus').value;
+    const hideTime = (statusVal === 'Full Day' || statusVal === 'Medical');
+    
+    const leavePayload = {
+        leaveDate: document.getElementById('leaveDate').value,
+        status: statusVal,
+        timeFrom: hideTime ? '' : document.getElementById('leaveTimeFrom').value,
+        timeTo: hideTime ? '' : document.getElementById('leaveTimeTo').value,
+        epf: document.getElementById('leaveEpf').value.trim(),
+        designation: document.getElementById('leaveDesignation').value.trim(),
+        employeeName: document.getElementById('leaveEmpName').value.trim(),
+        reason: document.getElementById('leaveReason').value.trim(),
+        nextWorkDate: document.getElementById('leaveNextWorkDate').value
+    };
+    
+    try {
+        const body = new URLSearchParams();
+        body.append("payload", JSON.stringify({
+            action: "saveLeave",
+            data: leavePayload
+        }));
+        
+        const res = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: body
+        });
+        const result = await res.json();
+        
+        if (result.status === "success") {
+            document.getElementById('leaveRequestForm').reset();
+            document.getElementById('leaveDate').value = new Date().toISOString().split('T')[0];
+            toggleLeaveTimeFields('Full Day');
+            await fetchLeaveData();
+        } else {
+            alert("Error saving leave: " + (result.message || "Unknown error"));
+        }
+    } catch (err) {
+        alert("Network error while saving leave request.");
+    } finally {
+        setButtonLoading(btn, false, '<i class="fa-solid fa-paper-plane"></i> Submit Leave');
+    }
+}
+
+function renderLeaveTable() {
+    const tbody = document.getElementById('leaveTableBody');
+    if (!tbody) return;
+    
+    const query = (document.getElementById('leaveSearchInput')?.value || '').toLowerCase().trim();
+    
+    const filtered = (globalLeaveData || []).filter(item => {
+        if (!query) return true;
+        const blob = `${item['Leave Date'] || ''} ${item.Status || ''} ${item.EPF || ''} ${item.Designation || ''} ${item['Employee Name'] || ''} ${item.Reason || ''}`.toLowerCase();
+        return blob.includes(query);
+    }).reverse();
+    
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-slate-400">No leave records found.</td></tr>`;
+        return;
+    }
+    
+    tbody.innerHTML = filtered.map(r => {
+        const st = r.Status || r.status || '-';
+        const badgeClass = st === 'Medical' ?
+            'bg-rose-500/10 text-rose-600 border-rose-500/20' :
+            (st === 'Full Day' ?
+                'bg-amber-500/10 text-amber-600 border-amber-500/20' :
+                'bg-blue-500/10 text-blue-600 border-blue-500/20');
+        
+        return `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                    <td class="p-3 font-mono font-bold">${formatCustomDateTime(r['Leave Date'] || r.leaveDate) || '-'}</td>
+                    <td class="p-3"><span class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold border ${badgeClass}">${st}</span></td>
+                    <td class="p-3 font-mono">${formatCleanTime(r['Time From'] || r.timeFrom) || '-'}</td>
+                    <td class="p-3 font-mono">${formatCleanTime(r['Time To'] || r.timeTo) || '-'}</td>
+                    <td class="p-3 font-mono font-bold">${r.EPF || r.epf || '-'}</td>
+                    <td class="p-3 text-slate-600 dark:text-slate-400">${r.Designation || r.designation || '-'}</td>
+                    <td class="p-3 font-bold text-slate-900 dark:text-white">${r['Employee Name'] || r.employeeName || '-'}</td>
+                    <td class="p-3 text-slate-600 dark:text-slate-300">${r.Reason || r.reason || '-'}</td>
+                    <td class="p-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">${formatCustomDateTime(r['Next Work Date'] || r.nextWorkDate) || '-'}</td>
+                </tr>
+            `;
+    }).join('');
+}
+
 
 </script>
 
