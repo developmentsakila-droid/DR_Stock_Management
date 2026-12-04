@@ -704,74 +704,69 @@
                 </button>
             </div>
         </div>
+<form id="leaveRequestForm" onsubmit="handleLeaveFormSubmit(event)" class="space-y-4">
+    <!-- Row 1: 1 col on mobile, 5 cols on desktop -->
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+        <div>
+            <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">EPF No *</label>
+            <select id="leaveEpf" onchange="onLeaveEmployeeSelect('epf', this.value)" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white">
+                <option value="">-- Select EPF --</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Employee Name *</label>
+            <select id="leaveEmpName" onchange="onLeaveEmployeeSelect('employee name', this.value)" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white">
+                <option value="">-- Select Employee --</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Designation *</label>
+            <input type="text" id="leaveDesignation" required readonly placeholder="Auto-filled" class="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300">
+        </div>
+        <div>
+            <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Leave Date *</label>
+            <input type="date" id="leaveDate" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+        </div>
+        <div>
+            <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Status *</label>
+            <select id="leaveStatus" onchange="toggleLeaveTimeFields(this.value)" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white">
+                <option value="Full Day">Full Day</option>
+                <option value="Half Day">Half Day</option>
+                <option value="Short Leave">Short Leave</option>
+                <option value="Medical">Medical</option>
+            </select>
+        </div>
+    </div>
 
-        <form id="leaveRequestForm" onsubmit="handleLeaveFormSubmit(event)" class="space-y-4">
-            <div class="grid grid-cols-5 sm:grid-cols-5 gap-3">
-                <div>
-                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">EPF No *</label>
-                    <select id="leaveEpf" onchange="onLeaveEmployeeSelect('epf', this.value)" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white">
-                        <option value="">-- Select EPF --</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Employee Name *</label>
-                    <select id="leaveEmpName" onchange="onLeaveEmployeeSelect('employee name', this.value)" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white">
-                        <option value="">-- Select Employee --</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Designation *</label>
-                    <input type="text" id="leaveDesignation" required readonly placeholder="Auto-filled" class="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300">
-                </div>
-           
+    <!-- Row 2: 1 col on mobile, 4 cols on desktop -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <div id="leaveTimeFromWrap" class="hidden">
+            <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Time From *</label>
+            <input type="time" id="leaveTimeFrom" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono font-bold">
+        </div>
+        <div id="leaveTimeToWrap" class="hidden">
+            <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Time To *</label>
+            <input type="time" id="leaveTimeTo" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono font-bold">
+        </div>
+        <div>
+            <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Next Work Date *</label>
+            <input type="date" id="leaveNextWorkDate" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+        </div>
+        <div class="md:col-span-3">
+            <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Reason *</label>
+            <input type="text" id="leaveReason" required placeholder="Enter reason for leave..." class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold">
+        </div>
+    </div>
 
-            
-                <div>
-                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Leave Date *</label>
-                    <input type="date" id="leaveDate" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Status *</label>
-                    <select id="leaveStatus" onchange="toggleLeaveTimeFields(this.value)" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white">
-                        <option value="Full Day">Full Day</option>
-                        <option value="Half Day">Half Day</option>
-                        <option value="Short Leave">Short Leave</option>
-                        <option value="Medical">Medical</option>
-                    </select>
-                </div>
-              
-                </div>
-                
-                <div class="grid grid-cols-4 sm:grid-cols-4 gap-3">
-                <div id="leaveTimeFromWrap" class="hidden">
-                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Time From *</label>
-                    <input type="time" id="leaveTimeFrom" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono font-bold">
-                </div>
-                <div id="leaveTimeToWrap" class="hidden">
-                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Time To *</label>
-                    <input type="time" id="leaveTimeTo" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono font-bold">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Next Work Date *</label>
-                    <input type="date" id="leaveNextWorkDate" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
-                </div>
-            
-
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-                <div class="sm:col-span-3">
-                    <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Reason *</label>
-                    <input type="text" id="leaveReason" required placeholder="Enter reason for leave..." class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold">
-                </div>
-                </div>
-                </div>
-                <div class="grid grid-cols-4 sm:grid-cols-4 gap-3 flex-wrap justify-start">
-                <div>
-                    <button type="submit" id="saveLeaveBtn" class="w-full py-2.5 bg-red-700 hover:bg-red-800 text-white font-extrabold rounded-xl text-xs shadow-lg transition items-center gap-1.5">
-                        <i class="fa-solid fa-paper-plane"></i> Submit Leave
-                    </button>
-                </div>
-            </div>
-        </form>
+    <!-- Row 3: Full-width button on mobile, 1/4 width on desktop -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div>
+            <button type="submit" id="saveLeaveBtn" class="w-full py-2.5 bg-red-700 hover:bg-red-800 text-white font-extrabold rounded-xl text-xs shadow-lg transition flex justify-center items-center gap-1.5">
+                <i class="fa-solid fa-paper-plane"></i> Submit Leave
+            </button>
+        </div>
+    </div>
+</form>
     </section>
 
     <!-- Leave Records Table Card -->
