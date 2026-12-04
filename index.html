@@ -706,7 +706,7 @@
         </div>
 <form id="leaveRequestForm" onsubmit="handleLeaveFormSubmit(event)" class="space-y-4">
     <!-- Row 1: 1 col on mobile, 5 cols on desktop -->
-    <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
         <div>
             <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">EPF No *</label>
             <select id="leaveEpf" onchange="onLeaveEmployeeSelect('epf', this.value)" required class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white">
@@ -739,7 +739,7 @@
     </div>
 
     <!-- Row 2: 1 col on mobile, 4 cols on desktop -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
         <div id="leaveTimeFromWrap" class="hidden">
             <label class="block text-[11px] font-extrabold dark:text-slate-400 text-slate-800 uppercase mb-1">Time From *</label>
             <input type="time" id="leaveTimeFrom" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono font-bold">
