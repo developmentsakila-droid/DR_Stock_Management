@@ -806,12 +806,14 @@
                 <thead>
                     <tr class="bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-400 text-[11px] font-extrabold uppercase">
                         <th class="p-3">Leave Date</th>
+                        <th class="p-3">EPF</th>
+                        <th class="p-3">Employee Name</th>
                         <th class="p-3">Status</th>
                         <th class="p-3">Time From</th>
                         <th class="p-3">Time To</th>
-                        <th class="p-3">EPF</th>
+                        
                         <th class="p-3">Designation</th>
-                        <th class="p-3">Employee Name</th>
+                        
                         <th class="p-3">Reason</th>
                         <th class="p-3">Next Work Date</th>
                     </tr>
@@ -6702,12 +6704,14 @@ function renderLeaveTable() {
         return `
             <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                 <td class="p-3 font-bold text-rose-600 dark:text-rose-400">${formatCustomDateTime(r['Leave Date'] || r.leaveDate) || '-'}</td>
-                <td class="p-3"><span class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold border ${badgeClass}">${st}</span></td>
+                
+                <td class="p-3 font-mono font-bold">${r.EPF || r.epf || '-'}</td>
+                <td class="p-3 text-slate-900 dark:text-white">${r['Employee Name'] || r.employeeName || '-'}</td>
+                <td class="p-3"><span class="px-3 py-1 rounded-1xl text-[11px] font-extrabold ${badgeClass}">${st}</span></td>
                 <td class="p-3 font-mono">${formatCleanTime(r['Time From'] || r.timeFrom) || '-'}</td>
                 <td class="p-3 font-mono">${formatCleanTime(r['Time To'] || r.timeTo) || '-'}</td>
-                <td class="p-3 font-mono font-bold">${r.EPF || r.epf || '-'}</td>
+                
                 <td class="p-3 text-slate-600 dark:text-slate-400">${r.Designation || r.designation || '-'}</td>
-                <td class="p-3 text-slate-900 dark:text-white">${r['Employee Name'] || r.employeeName || '-'}</td>
                 <td class="p-3 text-slate-600 dark:text-slate-300">${r.Reason || r.reason || '-'}</td>
                 <td class="p-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">${formatCustomDateTime(r['Next Work Date'] || r.nextWorkDate) || '-'}</td>
                 <td class="p-3 text-right">
