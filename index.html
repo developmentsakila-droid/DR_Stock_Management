@@ -164,7 +164,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.9  [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.6   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -6854,19 +6854,18 @@ function initLiveDeviceMap(viewAll = isManagerOrExecutiveLogin()) {
     }, 3000);
 }
 
+
 function normalizeDeviceEntries(raw) {
     if (!raw || typeof raw !== "object") return [];
-    return Object.entries(raw)
-        .map(([id, item]) => ({
-            id,
-            username: item.username || item.active_user_name || id,
-            device: item.device || 'Portal Device',
-            lat: Number(item.lat ?? item.latitude ?? NaN),
-            lng: Number(item.lng ?? item.longitude ?? NaN),
-            speed: Number(item.speed ?? 0),
-            updatedAt: item.updatedAt || item.time || ""
-        }))
-        .filter(d => Number.isFinite(d.lat) && Number.isFinite(d.lng) && d.lat !== 0 && d.lng !== 0);
+    return Object.entries(raw).map(([id, item]) => ({
+        id: String(id),
+        username: item.username || item.active_user_name || item.user_name || id,
+        device: item.device || item.device_info || "Portal Device",
+        lat: Number(item.lat ?? item.latitude ?? NaN),
+        lng: Number(item.lng ?? item.longitude ?? NaN),
+        speed: Number(item.speed ?? 0),
+        updatedAt: item.updatedAt || item.time || ""
+    }));
 }
 
 function updateLiveMapMarkers(devicesList) {
@@ -6941,34 +6940,49 @@ function focusLiveDevice(id, lat, lng) {
 
 async function refreshLiveDevicesMap() {
     const allowAll = isManagerOrExecutiveLogin();
+    const currentDevId = String(getUniqueDeviceId()).trim();
+    const currentUser = String(loggedInUser?.user_name || loggedInUser?.username || "").trim().toLowerCase();
     
+    const ingestRecords = (records) => {
+        if (!Array.isArray(records)) return;
+        records.forEach((rec, idx) => {
+            // Case-insensitive lookup for sheet headers
+            const norm = {};
+            Object.keys(rec || {}).forEach(k => { norm[k.trim().toLowerCase()] = rec[k]; });
+            
+            const key = String(norm.id || norm.device_id || norm.deviceid || `dev-${idx}`).trim();
+            const recUser = String(norm.username || norm.active_user_name || norm.user_name || norm.user || "").trim();
+            const isOwnRecord = key === currentDevId || (currentUser && recUser.toLowerCase() === currentUser);
+            
+            if (allowAll || isOwnRecord) {
+                const rawLat = norm.lat ?? norm.latitude ?? latestPortalDevices[key]?.lat;
+                const rawLng = norm.lng ?? norm.longitude ?? latestPortalDevices[key]?.lng;
+                const lat = (rawLat !== "" && rawLat !== null && rawLat !== undefined) ? Number(rawLat) : NaN;
+                const lng = (rawLng !== "" && rawLng !== null && rawLng !== undefined) ? Number(rawLng) : NaN;
+                
+                latestPortalDevices[key] = {
+                    username: recUser || key,
+                    device: norm.device || norm.device_info || norm.browser || "Portal Device",
+                    lat: Number.isFinite(lat) ? lat : null,
+                    lng: Number.isFinite(lng) ? lng : null,
+                    speed: Number(norm.speed ?? 0),
+                    updatedAt: norm.updatedat || norm.time || norm.timestamp || norm.login_time || ""
+                };
+            }
+        });
+    };
+    
+    // 1. Immediately ingest any already-loaded login records in memory
+    if (typeof loginActivityRecords !== "undefined" && Array.isArray(loginActivityRecords)) {
+        ingestRecords(loginActivityRecords);
+    }
+    
+    // 2. Fetch fresh records from Google Apps Script
     try {
         const res = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, { cache: "no-store" });
         const data = await res.json();
-        if (data.status === "success") {
-            const records = data.deviceLocations || data.loginActivity || data.data || [];
-            const currentDevId = String(getUniqueDeviceId()).trim();
-            const currentUser = String(loggedInUser?.user_name || loggedInUser?.username || "").trim().toLowerCase();
-            
-            records.forEach((rec, idx) => {
-                const key = String(rec.id || rec.ID || rec.deviceId || `dev-${idx}`).trim();
-                const recUser = String(rec.username || rec.active_user_name || rec.user_name || "").trim();
-                const isOwnRecord = key === currentDevId || (currentUser && recUser.toLowerCase() === currentUser);
-                
-                if (allowAll || isOwnRecord) {
-                    const lat = Number(rec.lat ?? rec.latitude ?? latestPortalDevices[key]?.lat ?? NaN);
-                    const lng = Number(rec.lng ?? rec.longitude ?? latestPortalDevices[key]?.lng ?? NaN);
-                    latestPortalDevices[key] = {
-                        username: recUser || key,
-                        device: rec.device || rec.device_info || "Portal Device",
-                        lat: Number.isFinite(lat) ? lat : null,
-                        lng: Number.isFinite(lng) ? lng : null,
-                        speed: Number(rec.speed ?? 0),
-                        updatedAt: rec.updatedAt || rec.time || rec.timestamp || ""
-                    };
-                }
-            });
-        }
+        const records = data.deviceLocations || data.loginActivity || data.records || data.data || (Array.isArray(data) ? data : []);
+        ingestRecords(records);
     } catch (err) {
         console.warn("Live map sync error:", err);
     }
