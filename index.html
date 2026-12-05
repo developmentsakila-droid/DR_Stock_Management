@@ -164,7 +164,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.6   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.8   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -2500,10 +2500,11 @@ if (monthSelect) {
         }
 
 else if (tab === 'liveMap') {
-  initLiveDeviceMap();
-  document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'liveMap');
+    const userLevel = String(loggedInUser?.user_level || "").trim().toLowerCase();
+    const canViewAllUsers = Array.isArray(access1) && access1.includes(userLevel);
+    initLiveDeviceMap(canViewAllUsers);
+    document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'liveMap');
 }
-
 
 else if (tab === 'leaveRequest') {
     initLeaveRequestTab();
@@ -6819,7 +6820,18 @@ async function sendGpsCoordsToBackend(pos) {
     }
 }
 
-function initLiveDeviceMap() {
+
+// 2. UPDATE initLiveDeviceMap, refreshLiveDevicesMap, and renderLiveDeviceLogs in <script>
+let canViewAllLiveDevices = false;
+
+function isManagerOrExecutiveLogin() {
+    const userLevel = String(loggedInUser?.user_level || "").trim().toLowerCase();
+    return Array.isArray(access1) && access1.includes(userLevel);
+}
+
+function initLiveDeviceMap(viewAll = isManagerOrExecutiveLogin()) {
+    canViewAllLiveDevices = Boolean(viewAll);
+    
     if (!liveMapInstance) {
         liveMapInstance = L.map("liveDeviceMap").setView([6.9271, 79.8612], 12);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -6828,7 +6840,7 @@ function initLiveDeviceMap() {
     }
     setTimeout(() => liveMapInstance.invalidateSize(), 200);
     refreshLiveDevicesMap();
-
+    
     if (liveMapRefreshInterval) clearInterval(liveMapRefreshInterval);
     liveMapRefreshInterval = setInterval(() => {
         const sec = document.getElementById('sectionLiveMap');
@@ -6872,20 +6884,37 @@ function updateLiveMapMarkers(devicesList) {
     }
 }
 
+function getVisibleDeviceEntries() {
+    const allEntries = normalizeDeviceEntries(latestPortalDevices);
+    if (isManagerOrExecutiveLogin() || canViewAllLiveDevices) {
+        return allEntries;
+    }
+    const currentDevId = String(getUniqueDeviceId()).trim();
+    const currentUser = String(loggedInUser?.user_name || loggedInUser?.username || '').trim().toLowerCase();
+    return allEntries.filter(d =>
+        String(d.id).trim() === currentDevId ||
+        (currentUser && String(d.username).trim().toLowerCase() === currentUser)
+    );
+}
+
 function renderLiveDeviceLogs() {
     const query = (document.getElementById("liveDeviceFilterInput")?.value || "").trim().toLowerCase();
     const tbody = document.getElementById("liveDeviceLogBody");
     if (!tbody) return;
-
-    const list = normalizeDeviceEntries(latestPortalDevices)
+    
+    const allowAll = isManagerOrExecutiveLogin() || canViewAllLiveDevices;
+    const list = getVisibleDeviceEntries()
         .filter((d) => !query || `${d.id} ${d.username} ${d.device}`.toLowerCase().includes(query))
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
-
+    
     if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">No active portal devices with GPS coordinates yet. Click "Ping My GPS" to share location.</td></tr>`;
+        const msg = allowAll ?
+            'No active portal devices with GPS coordinates yet. Click "Ping My GPS" to share location.' :
+            'All-users live view is restricted to Manager and Executive logins. Showing your device only.';
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">${msg}</td></tr>`;
         return;
     }
-
+    
     tbody.innerHTML = list.map((d) => `
         <tr onclick="focusLiveDevice('${d.id}', ${d.lat}, ${d.lng})" class="hover:bg-slate-50 dark:hover:bg-slate-900 cursor-pointer transition">
             <td class="p-3 font-bold text-sky-600 dark:text-sky-400">${d.username}</td>
@@ -6898,6 +6927,8 @@ function renderLiveDeviceLogs() {
     `).join("");
 }
 
+
+
 function focusLiveDevice(id, lat, lng) {
     if (!liveMapInstance) return;
     liveMapInstance.setView([lat, lng], 16);
@@ -6905,14 +6936,22 @@ function focusLiveDevice(id, lat, lng) {
 }
 
 async function refreshLiveDevicesMap() {
+    const allowAll = isManagerOrExecutiveLogin() || canViewAllLiveDevices;
+    
     try {
         const res = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
         if (data.status === "success") {
             const records = data.deviceLocations || data.loginActivity || [];
+            const currentDevId = String(getUniqueDeviceId()).trim();
+            const currentUser = String(loggedInUser?.user_name || loggedInUser?.username || '').trim().toLowerCase();
+            
             records.forEach((rec, idx) => {
-                const key = rec.id || rec.ID || `dev-${idx}`;
-                if (rec.lat && rec.lng) {
+                const key = String(rec.id || rec.ID || `dev-${idx}`).trim();
+                const recUser = String(rec.username || rec.active_user_name || '').trim().toLowerCase();
+                const isOwnRecord = key === currentDevId || (currentUser && recUser === currentUser);
+                
+                if ((allowAll || isOwnRecord) && rec.lat && rec.lng) {
                     latestPortalDevices[key] = {
                         username: rec.username || rec.active_user_name || key,
                         device: rec.device || 'Mobile / PC',
@@ -6927,11 +6966,12 @@ async function refreshLiveDevicesMap() {
     } catch (err) {
         console.warn("Live map sync error:", err);
     }
-
-    const list = normalizeDeviceEntries(latestPortalDevices);
+    
+    const list = getVisibleDeviceEntries();
     updateLiveMapMarkers(list);
     renderLiveDeviceLogs();
 }
+
 
 function exportLiveDevicesCSV() {
     const list = normalizeDeviceEntries(latestPortalDevices);
