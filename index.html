@@ -10,10 +10,14 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <!-- Html5-Qrcode Scanner Library -->
     <script src="https://unpkg.com/html5-qrcode"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
     tailwind.config = {
@@ -62,6 +66,9 @@
     #reader { width: 100%; min-height: 240px; overflow: hidden; border-radius: 1rem; display: none; }
     .dashboard-card { transition: all 0.25s ease-in-out; }
     .dashboard-card:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+    
+    /* 2. ADD IN <style> */
+#liveDeviceMap { height: 340px; width: 100%; border-radius: 1rem; z-index: 1; }
 </style>
 
 </head>
@@ -249,6 +256,17 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400">Check logged-in persons and active devices in real-time (30s refresh).</p>
             </div>
         </div>
+
+        <!-- 3. ADD NEW CARD INSIDE #moduleCardsGrid (right after #card-login-activity) -->
+<div id="card-live-map" onclick="switchTab('liveMap')" class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
+  <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xl font-bold border border-sky-500/20">
+    <i class="fa-solid fa-satellite-dish"></i>
+  </div>
+  <div class="space-y-1">
+    <h4 class="font-extrabold text-base text-slate-900 dark:text-white">Live Device Map</h4>
+    <p class="text-xs text-slate-500 dark:text-slate-400">Track portal login devices &amp; real-time GPS locations on map.</p>
+  </div>
+</div>
         
                
        <!-- 
@@ -1581,6 +1599,62 @@
     </section>
 </div>
 
+<!-- ================= TAB: LIVE MAP (ALL DEVICES LOG) ================= -->
+<!-- 4. ADD NEW SECTION INSIDE <main> (before </main>) -->
+<!-- ================= TAB: LIVE DEVICE MAP ================= -->
+<div id="sectionLiveMap" class="space-y-4 hidden">
+    <section class="glass-card dark:bg-gray-900/90 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+                <h4 class="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-satellite-dish text-sky-500"></i> All Portal Devices Live Log &amp; Map
+                </h4>
+                <p class="text-xs text-slate-500 font-medium">Real-time GPS positions of active portal login devices (auto-refreshes every 3s).</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap justify-end">
+                <button onclick="shareCurrentDeviceLocation(true)" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-location-crosshairs"></i> Ping My GPS
+                </button>
+                <button onclick="refreshLiveDevicesMap()" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-extrabold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate"></i> Refresh Now
+                </button>
+                <button onclick="exportLiveDevicesCSV()" class="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-csv"></i> Export CSV
+                </button>
+                <button onclick="switchTab('dashboard')" class="px-3.5 py-2 bg-rose-400 dark:bg-rose-900 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Back
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+            <input id="liveDeviceFilterInput" type="text" oninput="renderLiveDeviceLogs()" placeholder="Filter by Username, Device ID, or Status..." class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white" />
+            <span id="liveGpsStatusBadge" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-500 whitespace-nowrap flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> GPS Ready
+            </span>
+        </div>
+
+        <div id="liveDeviceMap" class="border border-slate-200 dark:border-slate-800 shadow-inner"></div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-extrabold uppercase text-[11px]">
+                        <th class="p-3">User / Device ID</th>
+                        <th class="p-3">Device Info</th>
+                        <th class="p-3">Latitude</th>
+                        <th class="p-3">Longitude</th>
+                        <th class="p-3">Speed</th>
+                        <th class="p-3">Last Update</th>
+                    </tr>
+                </thead>
+                <tbody id="liveDeviceLogBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+                    <tr><td colspan="6" class="text-center py-6 text-slate-400">Waiting for device GPS data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
 </main>
 
 <!-- ================= MODALS ================= -->
@@ -1954,7 +2028,7 @@ window.addEventListener('popstate', (event) => {
         return;
     }
     
-    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'customerForm', 'vehicleMaintenance', 'leaveRequest'];
+    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'customerForm', 'vehicleMaintenance', 'leaveRequest', 'liveMap'];
     let currentActiveTab = 'dashboard';
     
     for (const s of activeSections) {
@@ -2013,6 +2087,8 @@ window.addEventListener('popstate', (event) => {
                 
                 startDeviceApprovalPolling();
                 checkApprovalStatusSilently();
+                startDeviceGpsTracking();
+                
             } catch (e) {
                 localStorage.removeItem('warehouse_user');
             }
@@ -2050,6 +2126,8 @@ window.addEventListener('popstate', (event) => {
                 handleApprovalStateUI(resJson.approvalStatus);
             }
             startDeviceApprovalPolling();
+            startDeviceGpsTracking();
+            
         } catch (e) {
             console.warn("Failed to log activity", e);
         }
@@ -2271,6 +2349,7 @@ window.addEventListener('popstate', (event) => {
             { id: 'card-delivery-summary', keyword: 'delivery summary' },
             { id: 'card-attendance', keyword: 'attendance sum' },
             { id: 'card-leave-request', keyword: 'leave request' },
+            { id: 'card-live-map', keyword: 'login activity' },
             { id: 'card-vehicle-maintenance', keyword: 'vehicle maintenance' }
         ];
 
@@ -2306,7 +2385,8 @@ window.addEventListener('popstate', (event) => {
                 'attendance': 'attendance sum',
                 'deliveryScheduleSummary': 'delivery schedule',
                 'totalPlanSummary': 'delivery plan',
-                'vehicleMaintenance': 'vehicle maintenance'
+                'vehicleMaintenance': 'vehicle maintenance',
+                'liveMap': 'live map'
             };
             const requiredKeyword = moduleMap[tab];
             if (requiredKeyword) {
@@ -2322,7 +2402,7 @@ const sections = [
     'dashboard', 'delivery', 'stock', 'vehicle', 'schedule',
     'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance',
     'deliveryScheduleSummary', 'totalPlanSummary', 'vehicleMaintenance',
-    'leaveRequest' 
+    'leaveRequest', 'liveMap'
 ];
 
         sections.forEach(s => {
@@ -2417,6 +2497,10 @@ if (monthSelect) {
             document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'deliveryScheduleSummary');
         }
 
+else if (tab === 'liveMap') {
+  initLiveDeviceMap();
+  document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'liveMap');
+}
 
 
 else if (tab === 'leaveRequest') {
@@ -3822,7 +3906,8 @@ function openReportModal() {
 function closeReportModal() {
     document.getElementById('reportModal').classList.add('hidden');
     
-    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'vehicleMaintenance', 'leaveRequest'];
+    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'customerForm', 'vehicleMaintenance', 'leaveRequest', 'liveMap'];
+    
     let currentTab = 'dashboard';
     for (const s of activeSections) {
         if (s === 'dashboard') continue;
@@ -6626,19 +6711,19 @@ function renderLeaveTable() {
                 <td class="p-3 text-slate-600 dark:text-slate-300">${r.Reason || r.reason || '-'}</td>
                 <td class="p-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">${formatCustomDateTime(r['Next Work Date'] || r.nextWorkDate) || '-'}</td>
                 <td class="p-3 text-right">
-                    <button
-                        type="button"
-                        onclick="deleteLeaveRecord(${originalIndex}, '${String(recordId).replace(/'/g, "\\'")}')"
+                    <button type="button" onclick="deleteLeaveRecord(${originalIndex}, '${String(recordId).replace(/'/g, "\\'")}')"
                         class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-bold transition inline-flex items-center gap-1"
-                        title="Delete leave record"
-                    >
+                        title="Delete leave record">
                         <i class="fa-solid fa-trash"></i> Delete
                     </button>
                 </td>
             </tr>
-        `;
+          `;
+      
     }).join('');
 }
+
+
 
 async function deleteLeaveRecord(index, recordId) {
     const target = globalLeaveData?.[index];
@@ -6654,6 +6739,205 @@ async function deleteLeaveRecord(index, recordId) {
     // if (typeof onLeaveRecordDeleted === 'function') {
     //     await onLeaveRecordDeleted(target, recordId);
     // }
+}
+
+
+let liveMapInstance = null;
+let liveMapMarkers = {};
+let latestPortalDevices = {};
+let liveMapRefreshInterval = null;
+let gpsWatchId = null;
+
+function startDeviceGpsTracking() {
+    if (!navigator.geolocation || !loggedInUser) return;
+    shareCurrentDeviceLocation(false);
+
+    if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => sendGpsCoordsToBackend(pos),
+        (err) => console.warn("GPS watch error:", err.message),
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+    );
+}
+
+function shareCurrentDeviceLocation(manualClick = false) {
+    if (!navigator.geolocation) {
+        if (manualClick) alert("Geolocation is not supported by this browser.");
+        return;
+    }
+    const badge = document.getElementById('liveGpsStatusBadge');
+    if (badge && manualClick) badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-sky-500"></i> Locating...`;
+
+    navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+            await sendGpsCoordsToBackend(pos);
+            if (manualClick) refreshLiveDevicesMap();
+        },
+        (err) => {
+            if (badge) badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-500"></i> GPS Blocked`;
+            if (manualClick) alert("Please allow Location permission in your browser settings.");
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+    );
+}
+
+async function sendGpsCoordsToBackend(pos) {
+    if (!loggedInUser) return;
+    const uniqueDevId = getUniqueDeviceId();
+    const deviceModel = navigator.userAgent.includes('Mobile')
+        ? (navigator.userAgent.includes('Samsung') ? 'Samsung Mobile' : 'Mobile Device')
+        : 'Desktop / PC';
+    const speedKmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
+
+    const payload = {
+        id: uniqueDevId,
+        username: loggedInUser.user_name || loggedInUser.username || 'User',
+        userLevel: loggedInUser.user_level || 'User',
+        device: `${deviceModel} [${uniqueDevId.substring(4, 10)}]`,
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        speed: speedKmh,
+        updatedAt: new Date().toISOString()
+    };
+
+    latestPortalDevices[uniqueDevId] = payload;
+    const badge = document.getElementById('liveGpsStatusBadge');
+    if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> GPS Active (${payload.lat.toFixed(4)}, ${payload.lng.toFixed(4)})`;
+
+    try {
+        await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({ action: 'updateDeviceLocation', data: payload })
+        });
+    } catch (e) {
+        console.warn("Failed to sync GPS location:", e);
+    }
+}
+
+function initLiveDeviceMap() {
+    if (!liveMapInstance) {
+        liveMapInstance = L.map("liveDeviceMap").setView([6.9271, 79.8612], 12);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap contributors"
+        }).addTo(liveMapInstance);
+    }
+    setTimeout(() => liveMapInstance.invalidateSize(), 200);
+    refreshLiveDevicesMap();
+
+    if (liveMapRefreshInterval) clearInterval(liveMapRefreshInterval);
+    liveMapRefreshInterval = setInterval(() => {
+        const sec = document.getElementById('sectionLiveMap');
+        if (sec && !sec.classList.contains('hidden')) {
+            refreshLiveDevicesMap();
+        }
+    }, 3000);
+}
+
+function normalizeDeviceEntries(raw) {
+    if (!raw || typeof raw !== "object") return [];
+    return Object.entries(raw)
+        .map(([id, item]) => ({
+            id,
+            username: item.username || item.active_user_name || id,
+            device: item.device || 'Portal Device',
+            lat: Number(item.lat ?? item.latitude ?? NaN),
+            lng: Number(item.lng ?? item.longitude ?? NaN),
+            speed: Number(item.speed ?? 0),
+            updatedAt: item.updatedAt || item.time || ""
+        }))
+        .filter(d => Number.isFinite(d.lat) && Number.isFinite(d.lng) && d.lat !== 0 && d.lng !== 0);
+}
+
+function updateLiveMapMarkers(devicesList) {
+    if (!liveMapInstance) return;
+    const bounds = [];
+
+    devicesList.forEach((dev) => {
+        bounds.push([dev.lat, dev.lng]);
+        const popupText = `<b>${dev.username}</b><br>${dev.device}<br>Speed: ${dev.speed} km/h<br>${dev.updatedAt ? new Date(dev.updatedAt).toLocaleString() : ''}`;
+        if (!liveMapMarkers[dev.id]) {
+            liveMapMarkers[dev.id] = L.marker([dev.lat, dev.lng]).addTo(liveMapInstance).bindPopup(popupText);
+        } else {
+            liveMapMarkers[dev.id].setLatLng([dev.lat, dev.lng]).setPopupContent(popupText);
+        }
+    });
+
+    if (bounds.length > 0) {
+        liveMapInstance.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+    }
+}
+
+function renderLiveDeviceLogs() {
+    const query = (document.getElementById("liveDeviceFilterInput")?.value || "").trim().toLowerCase();
+    const tbody = document.getElementById("liveDeviceLogBody");
+    if (!tbody) return;
+
+    const list = normalizeDeviceEntries(latestPortalDevices)
+        .filter((d) => !query || `${d.id} ${d.username} ${d.device}`.toLowerCase().includes(query))
+        .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+
+    if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">No active portal devices with GPS coordinates yet. Click "Ping My GPS" to share location.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = list.map((d) => `
+        <tr onclick="focusLiveDevice('${d.id}', ${d.lat}, ${d.lng})" class="hover:bg-slate-50 dark:hover:bg-slate-900 cursor-pointer transition">
+            <td class="p-3 font-bold text-sky-600 dark:text-sky-400">${d.username}</td>
+            <td class="p-3 font-mono text-slate-600 dark:text-slate-300">${d.device}</td>
+            <td class="p-3 font-mono">${d.lat.toFixed(5)}</td>
+            <td class="p-3 font-mono">${d.lng.toFixed(5)}</td>
+            <td class="p-3 font-bold">${d.speed} km/h</td>
+            <td class="p-3 text-slate-500">${d.updatedAt ? new Date(d.updatedAt).toLocaleString() : "-"}</td>
+        </tr>
+    `).join("");
+}
+
+function focusLiveDevice(id, lat, lng) {
+    if (!liveMapInstance) return;
+    liveMapInstance.setView([lat, lng], 16);
+    if (liveMapMarkers[id]) liveMapMarkers[id].openPopup();
+}
+
+async function refreshLiveDevicesMap() {
+    try {
+        const res = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data.status === "success") {
+            const records = data.deviceLocations || data.loginActivity || [];
+            records.forEach((rec, idx) => {
+                const key = rec.id || rec.ID || `dev-${idx}`;
+                if (rec.lat && rec.lng) {
+                    latestPortalDevices[key] = {
+                        username: rec.username || rec.active_user_name || key,
+                        device: rec.device || 'Mobile / PC',
+                        lat: rec.lat,
+                        lng: rec.lng,
+                        speed: rec.speed || 0,
+                        updatedAt: rec.updatedAt || rec.time || ''
+                    };
+                }
+            });
+        }
+    } catch (err) {
+        console.warn("Live map sync error:", err);
+    }
+
+    const list = normalizeDeviceEntries(latestPortalDevices);
+    updateLiveMapMarkers(list);
+    renderLiveDeviceLogs();
+}
+
+function exportLiveDevicesCSV() {
+    const list = normalizeDeviceEntries(latestPortalDevices);
+    const header = "Device_ID,Username,Device,Latitude,Longitude,Speed_kmh,Updated_At\n";
+    const rows = list.map((d) => `"${d.id}","${d.username}","${d.device}",${d.lat},${d.lng},${d.speed},"${d.updatedAt}"`).join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `portal_devices_live_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
 }
 
 </script>
