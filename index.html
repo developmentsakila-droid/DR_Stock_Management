@@ -1625,8 +1625,6 @@
     </section>
 </div>
 
-<!-- ================= TAB: LIVE MAP (ALL DEVICES LOG) ================= -->
-<!-- 4. ADD NEW SECTION INSIDE <main> (before </main>) -->
 <!-- ================= TAB: LIVE DEVICE MAP ================= -->
 <div id="sectionLiveMap" class="space-y-4 hidden">
     <section class="glass-card dark:bg-gray-900/90 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
@@ -1634,8 +1632,11 @@
             <div>
                 <h4 class="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
                     <i class="fa-solid fa-satellite-dish text-sky-500"></i> All Portal Devices Live Log &amp; Map
+                    <span id="liveAutoRefreshBadge" class="text-[10px] font-extrabold text-emerald-600 bg-emerald-50 dark:bg-emerald-950 px-2.5 py-1 rounded-xl flex items-center gap-1.5 border border-emerald-200 dark:border-emerald-900">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Auto-refreshing (3s)
+                    </span>
                 </h4>
-                <p class="text-xs text-slate-500 font-medium">Real-time GPS positions of active portal login devices (auto-refreshes every 3s).</p>
+                <p class="text-xs text-slate-500 font-medium">Real-time GPS positions, login activity, and device approval status.</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap justify-end">
                 <button onclick="shareCurrentDeviceLocation(true)" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
@@ -1654,7 +1655,7 @@
         </div>
 
         <div class="flex flex-col sm:flex-row gap-3">
-            <input id="liveDeviceFilterInput" type="text" oninput="renderLiveDeviceLogs()" placeholder="Filter by Username, Device ID, or Status..." class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white" />
+            <input id="liveDeviceFilterInput" type="text" oninput="renderLiveDeviceLogs()" placeholder="Filter by Username, Device ID, or Approval Status..." class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white" />
             <span id="liveGpsStatusBadge" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-500 whitespace-nowrap flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> GPS Ready
             </span>
@@ -1662,6 +1663,7 @@
 
         <div id="liveDeviceMap" class="border border-slate-200 dark:border-slate-800 shadow-inner"></div>
 
+        <!-- Live Devices & Approval Status Table -->
         <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
             <table class="w-full text-xs text-left border-collapse">
                 <thead>
@@ -1672,15 +1674,31 @@
                         <th class="p-3">Longitude</th>
                         <th class="p-3">Speed</th>
                         <th class="p-3">Last Update</th>
+                        <th class="p-3">Approval Status</th>
                     </tr>
                 </thead>
                 <tbody id="liveDeviceLogBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
-                    <tr><td colspan="6" class="text-center py-6 text-slate-400">Waiting for device GPS data...</td></tr>
+                    <tr><td colspan="7" class="text-center py-6 text-slate-400">Waiting for device GPS data...</td></tr>
                 </tbody>
             </table>
         </div>
     </section>
+
+    <!-- Login Activity & Access Control Card inside Live Device Map -->
+    <section class="glass-card dark:bg-gray-900/90 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <h4 class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <i class="fa-solid fa-shield-halved text-indigo-500"></i> Login Activity &amp; User Access Permissions
+            </h4>
+            <span class="text-[11px] font-bold text-indigo-500 bg-indigo-500/10 px-3 py-1 rounded-xl border border-indigo-500/20">
+                Live Sync Active
+            </span>
+        </div>
+        <div id="liveCardLoginActivityContainer" class="overflow-x-auto"></div>
+        <div id="liveCardUserAccessContainer" class="overflow-x-auto pt-3 border-t border-slate-200 dark:border-slate-800"></div>
+    </section>
 </div>
+
 </main>
 
 <!-- ================= MODALS ================= -->
@@ -6878,23 +6896,24 @@ function initLiveDeviceMap(viewAll = isManagerOrExecutiveLogin()) {
     if (liveMapRefreshInterval) clearInterval(liveMapRefreshInterval);
     liveMapRefreshInterval = setInterval(() => {
         const sec = document.getElementById('sectionLiveMap');
-        if (sec && !sec.classList.contains('hidden')) {
+        if (sec && !sec.classList.contains('hidden') && !document.hidden) {
             refreshLiveDevicesMap();
         }
     }, 3000);
 }
-
 
 function normalizeDeviceEntries(raw) {
     if (!raw || typeof raw !== "object") return [];
     return Object.entries(raw).map(([id, item]) => ({
         id: String(id),
         username: item.username || item.active_user_name || item.user_name || id,
+        userLevel: item.userLevel || item.level || "-",
         device: item.device || item.device_info || "Portal Device",
         lat: Number(item.lat ?? item.latitude ?? NaN),
         lng: Number(item.lng ?? item.longitude ?? NaN),
         speed: Number(item.speed ?? 0),
-        updatedAt: item.updatedAt || item.time || ""
+        updatedAt: item.updatedAt || item.time || "",
+        approvalStatus: item.approvalStatus || item.approval_status || "Pending"
     }));
 }
 
@@ -6935,31 +6954,156 @@ function renderLiveDeviceLogs() {
     const tbody = document.getElementById("liveDeviceLogBody");
     if (!tbody) return;
     
+    const canApprove = isManagerOrExecutiveLogin();
     const list = getVisibleDeviceEntries()
-        .filter((d) => !query || `${d.id} ${d.username} ${d.device}`.toLowerCase().includes(query))
+        .filter((d) => !query || `${d.id} ${d.username} ${d.device} ${d.approvalStatus}`.toLowerCase().includes(query))
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
     
     if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">No portal devices found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">No portal devices found.</td></tr>`;
         return;
     }
     
     tbody.innerHTML = list.map((d) => {
         const hasCoords = Number.isFinite(d.lat) && Number.isFinite(d.lng) && d.lat !== 0 && d.lng !== 0;
         const clickAttr = hasCoords ? `onclick="focusLiveDevice('${d.id}', ${d.lat}, ${d.lng})"` : "";
+        const status = d.approvalStatus || "Pending";
+        
+        const selectBg = status === 'Approved' ?
+            'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' :
+            (status === 'Revoked' ?
+                'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30' :
+                'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30');
+        
+        const approvalCell = canApprove ?
+            `<select onclick="event.stopPropagation()" onchange="updateDeviceApprovalFromMap('${d.id}', this.value)" class="px-2.5 py-1 rounded-xl text-xs font-extrabold border ${selectBg}">
+                    <option value="Pending" ${status === 'Pending' ? 'selected' : ''}>Pending</option>
+                    <option value="Approved" ${status === 'Approved' ? 'selected' : ''}>Approved</option>
+                    <option value="Revoked" ${status === 'Revoked' ? 'selected' : ''}>Revoked</option>
+               </select>` :
+            `<span class="px-2.5 py-1 rounded-xl text-xs font-extrabold border ${selectBg}">${status}</span>`;
+        
         return `
             <tr ${clickAttr} class="hover:bg-slate-50 dark:hover:bg-slate-900 ${hasCoords ? "cursor-pointer" : ""} transition">
-                <td class="p-3 font-bold text-sky-600 dark:text-sky-400">${d.username}</td>
+                <td class="p-3 font-bold text-sky-600 dark:text-sky-400">
+                    <div>${d.username}</div>
+                    <div class="text-[10px] font-mono text-slate-400">${d.id}</div>
+                </td>
                 <td class="p-3 font-mono text-slate-600 dark:text-slate-300">${d.device}</td>
                 <td class="p-3 font-mono">${hasCoords ? d.lat.toFixed(5) : "No GPS"}</td>
                 <td class="p-3 font-mono">${hasCoords ? d.lng.toFixed(5) : "No GPS"}</td>
                 <td class="p-3 font-bold">${d.speed} km/h</td>
                 <td class="p-3 text-slate-500">${d.updatedAt ? new Date(d.updatedAt).toLocaleString() : "-"}</td>
+                <td class="p-3" onclick="event.stopPropagation()">${approvalCell}</td>
             </tr>
         `;
     }).join("");
 }
 
+async function updateDeviceApprovalFromMap(activityId, newStatus) {
+    if (latestPortalDevices[activityId]) {
+        latestPortalDevices[activityId].approvalStatus = newStatus;
+    }
+    await updateDeviceApprovalStatus(activityId, newStatus);
+    await refreshLiveDevicesMap();
+}
+
+function renderEmbeddedLoginActivityCard() {
+    const actContainer = document.getElementById('liveCardLoginActivityContainer');
+    const accContainer = document.getElementById('liveCardUserAccessContainer');
+    if (!actContainer) return;
+    
+    const activities = Array.isArray(loginActivityRecords) ? loginActivityRecords : [];
+    actContainer.innerHTML = `
+        <table class="w-full text-xs text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase text-[10px] font-extrabold">
+                    <th class="p-2.5">Username</th>
+                    <th class="p-2.5">Role Level</th>
+                    <th class="p-2.5">Device</th>
+                    <th class="p-2.5">Login Time</th>
+                    <th class="p-2.5">Approval Status</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                ${activities.length === 0
+                    ? `<tr><td colspan="5" class="p-4 text-center text-slate-400">No login activity records found.</td></tr>`
+                    : activities.map((a, idx) => {
+                        const actId = a.id || a.ID || `row-${idx + 1}`;
+                        const uname = a.active_user_name || a.activeUserName || a.username || '-';
+                        const ulevel = a.level || a.userLevel || '-';
+                        const dev = a.device || 'Mobile Device';
+                        const time = a.time || '-';
+                        const status = a.approval_status || a.approvalStatus || 'Pending';
+                        const selectBg = status === 'Approved'
+                            ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+                            : (status === 'Revoked' ? 'bg-rose-500/10 text-rose-600 border-rose-500/30' : 'bg-amber-500/10 text-amber-600 border-amber-500/30');
+
+                        return `
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-950/40">
+                            <td class="p-2.5 font-bold">${uname}</td>
+                            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 font-bold">${ulevel}</span></td>
+                            <td class="p-2.5 font-mono text-slate-600 dark:text-slate-300"><i class="fa-solid fa-mobile-screen text-emerald-500 mr-1"></i> ${dev}</td>
+                            <td class="p-2.5 text-slate-500">${formatCustomTime(time)}</td>
+                            <td class="p-2.5">
+                                <select onchange="updateDeviceApprovalFromMap('${actId}', this.value)" class="px-2.5 py-1 rounded-xl text-xs font-extrabold border ${selectBg}">
+                                    <option value="Pending" ${status === 'Pending' ? 'selected' : ''}>Pending</option>
+                                    <option value="Approved" ${status === 'Approved' ? 'selected' : ''}>Approved</option>
+                                    <option value="Revoked" ${status === 'Revoked' ? 'selected' : ''}>Revoked</option>
+                                </select>
+                            </td>
+                        </tr>`;
+                    }).join('')}
+            </tbody>
+        </table>`;
+    
+    if (accContainer && Array.isArray(loginRecords) && loginRecords.length > 0 && isManagerOrExecutiveLogin()) {
+        accContainer.innerHTML = `
+            <h5 class="font-bold text-[11px] uppercase tracking-wider text-slate-400 mb-2">User Access Modules</h5>
+            <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase text-[10px] font-extrabold">
+                        <th class="p-2.5">User</th>
+                        <th class="p-2.5">Level</th>
+                        <th class="p-2.5">Access Modules</th>
+                        <th class="p-2.5 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${loginRecords.map((u, idx) => {
+                        const userName = u.user_name || u.userName || u.username || '';
+                        const userLevel = u.user_level || u.userLevel || '-';
+                        const accessVal = u.access || u.Access || '';
+                        return `
+                        <tr class="border-b border-slate-100 dark:border-slate-800/60">
+                            <td class="p-2.5 font-bold">${userName}</td>
+                            <td class="p-2.5 font-semibold text-slate-500">${userLevel}</td>
+                            <td class="p-2.5">
+                                <input type="text" id="mapAccessInput_${idx}" value="${accessVal}" class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-mono text-xs">
+                            </td>
+                            <td class="p-2.5 text-right">
+                                <button onclick="saveUserAccessFromMap('${userName}', ${idx})" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-sm">Save</button>
+                            </td>
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>`;
+    }
+}
+
+async function saveUserAccessFromMap(userName, idx) {
+    const newAccess = document.getElementById(`mapAccessInput_${idx}`)?.value || '';
+    showLoading(true, "Saving User Access...");
+    try {
+        await postToApi("updateUserAccess", { username: userName, access: newAccess }, false);
+        await fetchAllData(true);
+        renderEmbeddedLoginActivityCard();
+    } catch (e) {
+        console.error("Failed to save user access", e);
+    } finally {
+        showLoading(false);
+    }
+}
 
 
 function focusLiveDevice(id, lat, lng) {
@@ -6976,7 +7120,6 @@ async function refreshLiveDevicesMap() {
     const ingestRecords = (records) => {
         if (!Array.isArray(records)) return;
         records.forEach((rec, idx) => {
-            // Case-insensitive lookup for sheet headers
             const norm = {};
             Object.keys(rec || {}).forEach(k => { norm[k.trim().toLowerCase()] = rec[k]; });
             
@@ -6992,25 +7135,28 @@ async function refreshLiveDevicesMap() {
                 
                 latestPortalDevices[key] = {
                     username: recUser || key,
+                    userLevel: norm.level || norm.userlevel || norm.user_level || "-",
                     device: norm.device || norm.device_info || norm.browser || "Portal Device",
                     lat: Number.isFinite(lat) ? lat : null,
                     lng: Number.isFinite(lng) ? lng : null,
                     speed: Number(norm.speed ?? 0),
-                    updatedAt: norm.updatedat || norm.time || norm.timestamp || norm.login_time || ""
+                    updatedAt: norm.updatedat || norm.time || norm.timestamp || norm.login_time || "",
+                    approvalStatus: norm.approval_status || norm.approvalstatus || norm['approval status'] || latestPortalDevices[key]?.approvalStatus || "Pending"
                 };
             }
         });
     };
     
-    // 1. Immediately ingest any already-loaded login records in memory
     if (typeof loginActivityRecords !== "undefined" && Array.isArray(loginActivityRecords)) {
         ingestRecords(loginActivityRecords);
     }
     
-    // 2. Fetch fresh records from Google Apps Script
     try {
         const res = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, { cache: "no-store" });
         const data = await res.json();
+        if (Array.isArray(data.loginActivity)) {
+            loginActivityRecords = data.loginActivity;
+        }
         const records = data.deviceLocations || data.loginActivity || data.records || data.data || (Array.isArray(data) ? data : []);
         ingestRecords(records);
     } catch (err) {
@@ -7020,20 +7166,20 @@ async function refreshLiveDevicesMap() {
     const list = getVisibleDeviceEntries();
     updateLiveMapMarkers(list.filter(d => Number.isFinite(d.lat) && Number.isFinite(d.lng) && d.lat !== 0 && d.lng !== 0));
     renderLiveDeviceLogs();
+    renderEmbeddedLoginActivityCard();
 }
 
 
 function exportLiveDevicesCSV() {
     const list = normalizeDeviceEntries(latestPortalDevices);
-    const header = "Device_ID,Username,Device,Latitude,Longitude,Speed_kmh,Updated_At\n";
-    const rows = list.map((d) => `"${d.id}","${d.username}","${d.device}",${d.lat},${d.lng},${d.speed},"${d.updatedAt}"`).join("\n");
+    const header = "User_Device_ID,Username,Device_Info,Latitude,Longitude,Speed_kmh,Last_Update,Approval_Status\n";
+    const rows = list.map((d) => `"${d.id}","${d.username}","${d.device}",${d.lat ?? ''},${d.lng ?? ''},${d.speed},"${d.updatedAt}","${d.approvalStatus}"`).join("\n");
     const blob = new Blob([header + rows], { type: "text/csv" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = `portal_devices_live_${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
 }
-
 </script>
 
 </body>
