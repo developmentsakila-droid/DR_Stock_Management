@@ -184,7 +184,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.7   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.78   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -2177,9 +2177,119 @@ window.addEventListener('popstate', (event) => {
         }
     }
 
+
+    function normalizeId(val) {
+    return String(val ?? '').trim().toLowerCase();
+}
+
+function getRecordIdentifiers(record) {
+    const ids = [
+        record.id,
+        record.ID,
+        record.Id,
+        record['ID'],
+        record.activity_id,
+        record.activityId,
+        record.session_id,
+        record.sessionId,
+        record.device_id,
+        record.deviceId,
+        record['Device ID'],
+        record.device
+    ].map(normalizeId).filter(Boolean);
+    return new Set(ids);
+}
+
+function findExactDeviceRecord(records, user) {
+    if (!Array.isArray(records) || !user) return null;
+
+    const currentUname = normalizeId(user.user_name || user.username || '');
+    const candidateIds = [
+        currentSessionActivityId,
+        localStorage.getItem('warehouse_current_activity_id'),
+        localStorage.getItem('warehouse_device_uid'),
+        typeof getUniqueDeviceId === 'function' ? getUniqueDeviceId() : ''
+    ].map(normalizeId).filter(Boolean);
+
+    // 1. Strict match: record contains one of this device's exact IDs (+ username check when present)
+    for (const id of candidateIds) {
+        const matches = records.filter(rec => {
+            const recIds = getRecordIdentifiers(rec);
+            if (!recIds.has(id)) return false;
+            const recUname = normalizeId(
+                rec.username || rec.active_user_name || rec.activeUserName || rec['Username'] || ''
+            );
+            return !currentUname || !recUname || recUname === currentUname;
+        });
+        if (matches.length > 0) {
+            return matches[matches.length - 1];
+        }
+    }
+
+    // 2. If device/session IDs exist on this client but matched NO row, return null
+    // so this device never accidentally inherits another device's status.
+    if (candidateIds.length > 0) {
+        return null;
+    }
+
+    // 3. Only if no device/session ID exists at all, fall back to latest username row
+    if (currentUname) {
+        return [...records].reverse().find(rec => {
+            const recUname = normalizeId(
+                rec.username || rec.active_user_name || rec.activeUserName || rec['Username'] || ''
+            );
+            return recUname === currentUname;
+        }) || null;
+    }
+
+    return null;
+}
+            
    const APPROVAL_POLL_INTERVAL_MS = 5000; // Check every 5 seconds
 const PENDING_AUTO_LOGOUT_MS = 60 * 60 * 1000; // 60 minutes in milliseconds
 const PENDING_SINCE_STORAGE_KEY = 'warehouse_pending_since_ms';
+
+let approvalPollTimer = null;
+let isCheckingApproval = false;
+
+async function pollApprovalStatusSafe() {
+    if (isCheckingApproval) return;
+    isCheckingApproval = true;
+    
+    try {
+        await checkApprovalStatusSilently();
+    } catch (err) {
+        console.error('Approval poll failed:', err);
+    } finally {
+        isCheckingApproval = false;
+    }
+}
+
+function startApprovalPolling() {
+    if (approvalPollTimer !== null) {
+        clearInterval(approvalPollTimer);
+    }
+    
+    // Run immediately on start/login, then every 5 seconds
+    pollApprovalStatusSafe();
+    approvalPollTimer = setInterval(pollApprovalStatusSafe, 5000);
+}
+
+function stopApprovalPolling() {
+    if (approvalPollTimer !== null) {
+        clearInterval(approvalPollTimer);
+        approvalPollTimer = null;
+    }
+    isCheckingApproval = false;
+}
+
+// Re-check right away when the user returns to the tab
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && approvalPollTimer !== null) {
+        pollApprovalStatusSafe();
+    }
+});
+
 
 function forceLogout(reasonMessage = "") {
     if (deviceApprovalCheckInterval) {
@@ -2431,24 +2541,47 @@ function handleApprovalStateUI(status) {
             );
             
             if (matchedUser) {
-              // Inside handleLogin(e), right after if (matchedUser):
-const uniqueDevId = getUniqueDeviceId();
-const existingRecord = loginActivityRecords.find(a => {
-    const recId = String(a.id || a.ID || '').trim();
-    const recUname = String(a.username || a.active_user_name || a.activeUserName || '').trim().toLowerCase();
-    return recId === String(uniqueDevId).trim() === uInput;
-});
-
-if (existingRecord) {
-    const approvalStatus = existingRecord.approval_status || existingRecord.approvalStatus || 'Pending';
-    if (approvalStatus === 'Revoked') {
-        errDiv.textContent = "Access denied: This user and device combination has been revoked by warehouse management.";
-        errDiv.classList.remove('hidden');
-        setButtonLoading(loginBtn, false, "Log In");
-        showLoading(false);
-        return;
+    const uniqueDevId = String(getUniqueDeviceId()).trim();
+    const sessionId = String(localStorage.getItem('warehouse_current_activity_id') || uniqueDevId).trim();
+    const candidateIds = new Set([uniqueDevId, sessionId].filter(Boolean));
+    
+    const existingRecord = [...(loginActivityRecords || [])].reverse().find(a => {
+        const recIds = [
+            a.id,
+            a.ID,
+            a.Id,
+            a.activity_id,
+            a.activityId,
+            a.device_id,
+            a.deviceId
+        ].map(v => String(v || '').trim()).filter(Boolean);
+        
+        const recUname = String(
+            a.username || a.active_user_name || a.activeUserName || ''
+        ).trim().toLowerCase();
+        
+        const matchesDevice = recIds.some(id => candidateIds.has(id));
+        const matchesUser = !recUname || recUname === uInput;
+        return matchesDevice && matchesUser;
+    });
+    
+    if (existingRecord) {
+        const approvalStatus = String(
+            existingRecord.approval_status ||
+            existingRecord.approvalStatus ||
+            existingRecord['Approval Status'] ||
+            'Pending'
+        ).trim().toLowerCase();
+        
+        if (approvalStatus === 'revoked') {
+            errDiv.textContent = "Access denied: This user and device combination has been revoked by warehouse management.";
+            errDiv.classList.remove('hidden');
+            setButtonLoading(loginBtn, false, "Log In");
+            showLoading(false);
+            return;
+        }
     }
-}
+    
                 
                 loggedInUser = matchedUser;
                 userPermissions = matchedUser.access ? matchedUser.access.split(',').map(s => s.trim().toLowerCase()) : [];
