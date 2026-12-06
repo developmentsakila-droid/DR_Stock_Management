@@ -1640,9 +1640,9 @@
                 <button onclick="shareCurrentDeviceLocation(true)" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
                     <i class="fa-solid fa-location-crosshairs"></i> Ping My GPS
                 </button>
-                <button onclick="refreshLiveDevicesMap()" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-extrabold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-rotate"></i> Refresh Now
-                </button>
+                <button id="refreshLiveMapBtn" onclick="refreshLiveDevicesMap(true)" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-extrabold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
+    <i id="refreshLiveMapIcon" class="fa-solid fa-rotate"></i> Refresh Now
+</button>
                 <button onclick="exportLiveDevicesCSV()" class="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
                     <i class="fa-solid fa-file-csv"></i> Export CSV
                 </button>
@@ -2434,7 +2434,7 @@ window.addEventListener('popstate', (event) => {
                 'deliveryScheduleSummary': 'delivery schedule',
                 'totalPlanSummary': 'delivery plan',
                 'vehicleMaintenance': 'vehicle maintenance',
-                'liveMap': 'live device map'
+                'liveMap': 'login activity & live map'
             };
             const requiredKeyword = moduleMap[tab];
             if (requiredKeyword) {
@@ -6974,7 +6974,7 @@ function renderLiveDeviceLogs() {
                 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30');
         
         const approvalCell = canApprove ?
-            `<select onclick="event.stopPropagation()" onchange="updateDeviceApprovalFromMap('${d.id}', this.value)" class="px-2.5 py-1 rounded-xl text-xs font-extrabold border ${selectBg}">
+            `<select onclick="event.stopPropagation()" onchange="updateDeviceApprovalFromMap('${d.id}', this.value)" class="px-2.5 py-1 rounded-1xl text-xs font-extrabold border ${selectBg}">
                     <option value="Pending" ${status === 'Pending' ? 'selected' : ''}>Pending</option>
                     <option value="Approved" ${status === 'Approved' ? 'selected' : ''}>Approved</option>
                     <option value="Revoked" ${status === 'Revoked' ? 'selected' : ''}>Revoked</option>
@@ -7110,46 +7110,54 @@ function focusLiveDevice(id, lat, lng) {
     if (liveMapMarkers[id]) liveMapMarkers[id].openPopup();
 }
 
-async function refreshLiveDevicesMap() {
-    const allowAll = isManagerOrExecutiveLogin();
-    const currentDevId = String(getUniqueDeviceId()).trim();
-    const currentUser = String(loggedInUser?.user_name || loggedInUser?.username || "").trim().toLowerCase();
+async function refreshLiveDevicesMap(isManual = false) {
+    const btn = document.getElementById("refreshLiveMapBtn");
+    const icon = document.getElementById("refreshLiveMapIcon");
     
-    const ingestRecords = (records) => {
-        if (!Array.isArray(records)) return;
-        records.forEach((rec, idx) => {
-            const norm = {};
-            Object.keys(rec || {}).forEach(k => { norm[k.trim().toLowerCase()] = rec[k]; });
-            
-            const key = String(norm.id || norm.device_id || norm.deviceid || `dev-${idx}`).trim();
-            const recUser = String(norm.username || norm.active_user_name || norm.user_name || norm.user || "").trim();
-            const isOwnRecord = key === currentDevId || (currentUser && recUser.toLowerCase() === currentUser);
-            
-            if (allowAll || isOwnRecord) {
-                const rawLat = norm.lat ?? norm.latitude ?? latestPortalDevices[key]?.lat;
-                const rawLng = norm.lng ?? norm.longitude ?? latestPortalDevices[key]?.lng;
-                const lat = (rawLat !== "" && rawLat !== null && rawLat !== undefined) ? Number(rawLat) : NaN;
-                const lng = (rawLng !== "" && rawLng !== null && rawLng !== undefined) ? Number(rawLng) : NaN;
-                
-                latestPortalDevices[key] = {
-                    username: recUser || key,
-                    userLevel: norm.level || norm.userlevel || norm.user_level || "-",
-                    device: norm.device || norm.device_info || norm.browser || "Portal Device",
-                    lat: Number.isFinite(lat) ? lat : null,
-                    lng: Number.isFinite(lng) ? lng : null,
-                    speed: Number(norm.speed ?? 0),
-                    updatedAt: norm.updatedat || norm.time || norm.timestamp || norm.login_time || "",
-                    approvalStatus: norm.approval_status || norm.approvalstatus || norm['approval status'] || latestPortalDevices[key]?.approvalStatus || "Pending"
-                };
-            }
-        });
-    };
-    
-    if (typeof loginActivityRecords !== "undefined" && Array.isArray(loginActivityRecords)) {
-        ingestRecords(loginActivityRecords);
+    if (isManual) {
+        if (icon) icon.classList.add("fa-spin");
+        if (btn) btn.disabled = true;
     }
     
     try {
+        const allowAll = isManagerOrExecutiveLogin();
+        const currentDevId = String(getUniqueDeviceId()).trim();
+        const currentUser = String(loggedInUser?.user_name || loggedInUser?.username || "").trim().toLowerCase();
+        
+        const ingestRecords = (records) => {
+            if (!Array.isArray(records)) return;
+            records.forEach((rec, idx) => {
+                const norm = {};
+                Object.keys(rec || {}).forEach(k => { norm[k.trim().toLowerCase()] = rec[k]; });
+                
+                const key = String(norm.id || norm.device_id || norm.deviceid || `dev-${idx}`).trim();
+                const recUser = String(norm.username || norm.active_user_name || norm.user_name || norm.user || "").trim();
+                const isOwnRecord = key === currentDevId || (currentUser && recUser.toLowerCase() === currentUser);
+                
+                if (allowAll || isOwnRecord) {
+                    const rawLat = norm.lat ?? norm.latitude ?? latestPortalDevices[key]?.lat;
+                    const rawLng = norm.lng ?? norm.longitude ?? latestPortalDevices[key]?.lng;
+                    const lat = (rawLat !== "" && rawLat !== null && rawLat !== undefined) ? Number(rawLat) : NaN;
+                    const lng = (rawLng !== "" && rawLng !== null && rawLng !== undefined) ? Number(rawLng) : NaN;
+                    
+                    latestPortalDevices[key] = {
+                        username: recUser || key,
+                        userLevel: norm.level || norm.userlevel || norm.user_level || "-",
+                        device: norm.device || norm.device_info || norm.browser || "Portal Device",
+                        lat: Number.isFinite(lat) ? lat : null,
+                        lng: Number.isFinite(lng) ? lng : null,
+                        speed: Number(norm.speed ?? 0),
+                        updatedAt: norm.updatedat || norm.time || norm.timestamp || norm.login_time || "",
+                        approvalStatus: norm.approval_status || norm.approvalstatus || norm['approval status'] || latestPortalDevices[key]?.approvalStatus || "Pending"
+                    };
+                }
+            });
+        };
+        
+        if (typeof loginActivityRecords !== "undefined" && Array.isArray(loginActivityRecords)) {
+            ingestRecords(loginActivityRecords);
+        }
+        
         const res = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, { cache: "no-store" });
         const data = await res.json();
         if (Array.isArray(data.loginActivity)) {
@@ -7157,15 +7165,21 @@ async function refreshLiveDevicesMap() {
         }
         const records = data.deviceLocations || data.loginActivity || data.records || data.data || (Array.isArray(data) ? data : []);
         ingestRecords(records);
+        
+        const list = getVisibleDeviceEntries();
+        updateLiveMapMarkers(list.filter(d => Number.isFinite(d.lat) && Number.isFinite(d.lng) && d.lat !== 0 && d.lng !== 0));
+        renderLiveDeviceLogs();
+        renderEmbeddedLoginActivityCard();
     } catch (err) {
         console.warn("Live map sync error:", err);
+    } finally {
+        if (isManual) {
+            if (icon) icon.classList.remove("fa-spin");
+            if (btn) btn.disabled = false;
+        }
     }
-    
-    const list = getVisibleDeviceEntries();
-    updateLiveMapMarkers(list.filter(d => Number.isFinite(d.lat) && Number.isFinite(d.lng) && d.lat !== 0 && d.lng !== 0));
-    renderLiveDeviceLogs();
-    renderEmbeddedLoginActivityCard();
 }
+
 
 
 function exportLiveDevicesCSV() {
