@@ -184,7 +184,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.7   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.75   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -2175,48 +2175,138 @@ window.addEventListener('popstate', (event) => {
         }
     }
 
-    function startDeviceApprovalPolling() {
-        if (deviceApprovalCheckInterval) clearInterval(deviceApprovalCheckInterval);
-        
-        deviceApprovalCheckInterval = setInterval(async () => {
-            if (!loggedInUser || !currentSessionActivityId) return;
-            await checkApprovalStatusSilently();
-        }, 3000);
-        
+   const APPROVAL_POLL_INTERVAL_MS = 5000; // Check every 5 seconds
+const PENDING_AUTO_LOGOUT_MS = 60 * 60 * 1000; // 60 minutes in milliseconds
+const PENDING_SINCE_STORAGE_KEY = 'warehouse_pending_since_ms';
+
+function forceLogout(reasonMessage = "") {
+    if (deviceApprovalCheckInterval) {
+        clearInterval(deviceApprovalCheckInterval);
+        deviceApprovalCheckInterval = null;
+    }
+    if (loginActivityInterval) {
+        clearInterval(loginActivityInterval);
+        loginActivityInterval = null;
+    }
+    if (gpsWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+    }
+
+    localStorage.removeItem('warehouse_user');
+    localStorage.removeItem('warehouse_current_activity_id');
+    localStorage.removeItem(PENDING_SINCE_STORAGE_KEY);
+    currentSessionActivityId = null;
+    loggedInUser = null;
+    userPermissions = [];
+
+    const banner = document.getElementById('approvalNoticeBanner');
+    if (banner) banner.remove();
+
+    const passInp = document.getElementById('loginPass');
+    if (passInp) passInp.value = '';
+
+    const errDiv = document.getElementById('loginError');
+    if (errDiv) {
+        if (reasonMessage) {
+            errDiv.textContent = reasonMessage;
+            errDiv.classList.remove('hidden');
+        } else {
+            errDiv.classList.add('hidden');
+        }
+    }
+
+    document.getElementById('loginOverlay')?.classList.remove('hidden');
+    if (typeof switchTabWithoutPush === 'function') {
+        switchTabWithoutPush('dashboard');
+    }
+}
+
+function getPendingStartTime() {
+    const raw = localStorage.getItem(PENDING_SINCE_STORAGE_KEY);
+    const parsed = raw ? Number(raw) : NaN;
+    if (Number.isFinite(parsed) && parsed > 0) {
+        return parsed;
+    }
+    const now = Date.now();
+    localStorage.setItem(PENDING_SINCE_STORAGE_KEY, String(now));
+    return now;
+}
+
+function clearPendingStartTime() {
+    localStorage.removeItem(PENDING_SINCE_STORAGE_KEY);
+}
+
+function startDeviceApprovalPolling() {
+    if (deviceApprovalCheckInterval) {
+        clearInterval(deviceApprovalCheckInterval);
+    }
+
+    deviceApprovalCheckInterval = setInterval(async () => {
+        if (!loggedInUser) return;
+        await checkApprovalStatusSilently();
+    }, APPROVAL_POLL_INTERVAL_MS);
+
+    if (!window.__approvalVisibilityBound) {
+        window.__approvalVisibilityBound = true;
+
         window.addEventListener('focus', () => {
-            if (loggedInUser && currentSessionActivityId) {
+            if (loggedInUser) {
                 checkApprovalStatusSilently();
             }
         });
-        
+
         document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && loggedInUser && currentSessionActivityId) {
+            if (!document.hidden && loggedInUser) {
                 checkApprovalStatusSilently();
             }
         });
     }
+}
 
-    async function checkApprovalStatusSilently() {
+async function checkApprovalStatusSilently() {
     if (!loggedInUser) return;
+
+    // Also evaluate elapsed pending time on every 5s tick even if network hiccups
+    const currentStoredBanner = document.getElementById('approvalNoticeBanner');
+    if (currentStoredBanner && localStorage.getItem(PENDING_SINCE_STORAGE_KEY)) {
+        const pendingStart = getPendingStartTime();
+        if (Date.now() - pendingStart >= PENDING_AUTO_LOGOUT_MS) {
+            forceLogout("Session automatically logged out after 60 minutes in Pending approval status.");
+            return;
+        }
+    }
+
     try {
         const response = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, {
             cache: 'no-store'
         });
         const data = await response.json();
-        
-        if (data.status === "success" && data.loginActivity) {
+
+        if (data.status === "success" && Array.isArray(data.loginActivity)) {
             loginActivityRecords = data.loginActivity;
-            
+
             const currentDevId = String(currentSessionActivityId || getUniqueDeviceId()).trim();
-            const currentUname = String(loggedInUser.user_name || loggedInUser.username || '').trim().toLowerCase();
-            
-            // Strictly match BOTH Device ID AND Username
-            const myRecord = loginActivityRecords.find(a => {
-                const recId = String(a.id || a.ID || a.Id || a['ID'] || '').trim();
-                const recUname = String(a.username || a.active_user_name || a.activeUserName || a['Username'] || '').trim().toLowerCase();
-                return recId === currentDevId && recUname === currentUname;
-            });
-            
+            const currentUname = String(
+                loggedInUser.user_name || loggedInUser.username || ''
+            ).trim().toLowerCase();
+
+            // Match by Device ID + Username first, falling back to latest matching Username
+            const myRecord =
+                loginActivityRecords.find(a => {
+                    const recId = String(a.id || a.ID || a.Id || a['ID'] || '').trim();
+                    const recUname = String(
+                        a.username || a.active_user_name || a.activeUserName || a['Username'] || ''
+                    ).trim().toLowerCase();
+                    return recId === currentDevId && recUname === currentUname;
+                }) ||
+                [...loginActivityRecords].reverse().find(a => {
+                    const recUname = String(
+                        a.username || a.active_user_name || a.activeUserName || a['Username'] || ''
+                    ).trim().toLowerCase();
+                    return currentUname && recUname === currentUname;
+                });
+
             if (myRecord) {
                 const approvalStatus = String(
                     myRecord.approval_status ||
@@ -2225,60 +2315,54 @@ window.addEventListener('popstate', (event) => {
                     myRecord['approvalStatus'] ||
                     'Pending'
                 ).trim();
-                
+
                 handleApprovalStateUI(approvalStatus);
             }
         }
     } catch (e) {
-        console.warn("Real-time sync check skipped", e);
+        console.warn("Approval status polling check failed:", e);
     }
 }
 
-    function handleApprovalStateUI(status) {
-        let banner = document.getElementById('approvalNoticeBanner');
-        
-        if (status === 'Revoked') {
-            if (deviceApprovalCheckInterval) {
-                clearInterval(deviceApprovalCheckInterval);
-                deviceApprovalCheckInterval = null;
-            }
-            if (loginActivityInterval) {
-                clearInterval(loginActivityInterval);
-                loginActivityInterval = null;
-            }
-            
-            localStorage.removeItem('warehouse_user');
-            localStorage.removeItem('warehouse_current_activity_id');
-            loggedInUser = null;
-            userPermissions = [];
-            
-            document.getElementById('loginOverlay').classList.remove('hidden');
-            const passInp = document.getElementById('loginPass');
-            if (passInp) passInp.value = '';
-            
-            const errDiv = document.getElementById('loginError');
-            if (errDiv) {
-                errDiv.textContent = "Access Denied: Your device access has been revoked by warehouse management.";
-                errDiv.classList.remove('hidden');
-            }
+function handleApprovalStateUI(status) {
+    const normalized = String(status || 'Pending').trim().toLowerCase();
+    let banner = document.getElementById('approvalNoticeBanner');
+
+    if (normalized === 'revoked') {
+        clearPendingStartTime();
+        forceLogout("Access Denied: Your login session has been revoked.");
+        return;
+    }
+
+    if (normalized === 'pending') {
+        const pendingStart = getPendingStartTime();
+        const elapsedMs = Date.now() - pendingStart;
+
+        if (elapsedMs >= PENDING_AUTO_LOGOUT_MS) {
+            forceLogout("Session automatically logged out after 60 minutes in Pending approval status.");
             return;
         }
-        
-        if (status === 'Pending') {
-            if (!banner) {
-                banner = document.createElement('div');
-                banner.id = 'approvalNoticeBanner';
-                banner.className = 'fixed top-0 inset-x-0 bg-amber-400 text-white text-xs sm:text-sm font-bold py-1.5 px-2 z-50 text-center shadow-lg flex items-center justify-center gap-2 animate-pulse';
-                document.body.prepend(banner);
-            }
-            banner.innerHTML = `
-                <i class="fa-solid fa-triangle-exclamation text-base"></i>
-                <span>Device Access Status: <strong>PENDING APPROVAL</strong></span>
-            `;
-        } else {
-            if (banner) banner.remove();
+
+        const remainingMinutes = Math.max(1, Math.ceil((PENDING_AUTO_LOGOUT_MS - elapsedMs) / 60000));
+
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'approvalNoticeBanner';
+            banner.className = 'fixed top-0 inset-x-0 bg-amber-500 text-slate-950 text-xs sm:text-sm font-bold py-1.5 px-3 z-50 text-center shadow-lg flex items-center justify-center gap-2';
+            document.body.prepend(banner);
         }
+        banner.innerHTML = `
+            <i class="fa-solid fa-hourglass-half"></i>
+            <span>Approval Status: <strong>PENDING</strong> — Auto logout in ~${remainingMinutes} min if not approved.</span>
+        `;
+        return;
     }
+
+    // Approved or other active status
+    clearPendingStartTime();
+    if (banner) banner.remove();
+}
+
 
     async function handleLogin(e) {
         e.preventDefault();
