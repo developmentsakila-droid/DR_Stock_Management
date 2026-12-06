@@ -66,6 +66,26 @@
     #reader { width: 100%; min-height: 240px; overflow: hidden; border-radius: 1rem; display: none; }
     .dashboard-card { transition: all 0.25s ease-in-out; }
     .dashboard-card:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+    @keyframes loginBlink {
+    0%, 80% {
+        opacity: 0.5;
+        box-shadow: 0 0 0 0 rgba(99, 20, 241, 0.2);
+    }
+    50% {
+        opacity: 1;
+        box-shadow: 0 0 6px 2px rgba(99, 2, 241, 0.25);
+    }
+}
+
+.btn-blink-login {
+    animation: loginBlink 2.3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-blink-login {
+        animation: none;
+    }
+}
     
     /* 2. ADD IN <style> */
 #liveDeviceMap { height: 340px; width: 100%; border-radius: 1rem; z-index: 1; }
@@ -259,14 +279,14 @@
         -->
 
         <!-- 3. ADD NEW CARD INSIDE #moduleCardsGrid (right after #card-login-activity) -->
-<div id="card-live-map" onclick="switchTab('liveMap')" class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
+<div id="card-live-map" onclick="switchTab('liveMap')" class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-2">
     <div class="flex items-start justify-between gap-2">
         <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xl font-bold border border-sky-500/20">
             <i class="fa-solid fa-satellite-dish"></i>
         </div>
-        <button type="button" onclick="event.stopPropagation(); openLoginActivityModal();" class="px-2.5 py-1 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-600 dark:text-indigo-400 text-[11px] font-extrabold border border-indigo-500/30 transition flex items-center gap-1">
-            <i class="fa-solid fa-shield-halved"></i> Login Activity
-        </button>
+       <button type="button" onclick="event.stopPropagation(); openLoginActivityModal();" class="btn-blink-login px-4 py-2 rounded-xl bg-gray-900 hover:bg-indigo-500/25 text-indigo-600 dark:text-indigo-400 text-[13px] font-extrabold border border-indigo-500/30 transition flex items-center gap-1.5">
+    <i class="fa-solid fa-shield-halved"></i> Login Activity
+</button>
     </div>
     <div class="space-y-1">
         <h4 class="font-extrabold text-base text-slate-900 dark:text-white">Live Device Map</h4>
@@ -2366,6 +2386,8 @@ window.addEventListener('popstate', (event) => {
                 cardEl.style.display = hasAccess ? 'flex' : 'none';
             }
         });
+        
+
     }
     
     
