@@ -2366,19 +2366,6 @@ window.addEventListener('popstate', (event) => {
                 cardEl.style.display = hasAccess ? 'flex' : 'none';
             }
         });
-        
-        
-        const canAccessLiveMapCard = permissions.some(perm => {
-    const label = String(perm).toLowerCase();
-    return label.includes('live device map') || label.includes('live map') || label.includes('login activity');
-});
-
-const liveMapCard = document.getElementById('card-live-map');
-if (liveMapCard) {
-    liveMapCard.classList.toggle('hidden', !canAccessLiveMapCard);
-}
-
-
     }
     
     
