@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Warehouse - Management Portal</title>
-    <!-- Tailwind CSS sesdfgfsd-->
+    <!-- Tailwind CSS sesdfgfssd-->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -2197,41 +2197,42 @@ window.addEventListener('popstate', (event) => {
     }
 
     async function checkApprovalStatusSilently() {
-        if (!loggedInUser) return;
-        try {
-            const response = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, {
-                cache: 'no-store'
-            });
-            const data = await response.json();
+    if (!loggedInUser) return;
+    try {
+        const response = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, {
+            cache: 'no-store'
+        });
+        const data = await response.json();
+        
+        if (data.status === "success" && data.loginActivity) {
+            loginActivityRecords = data.loginActivity;
             
-            if (data.status === "success" && data.loginActivity) {
-                loginActivityRecords = data.loginActivity;
+            const currentDevId = String(currentSessionActivityId || getUniqueDeviceId()).trim();
+            const currentUname = String(loggedInUser.user_name || loggedInUser.username || '').trim().toLowerCase();
+            
+            // Strictly match BOTH Device ID AND Username
+            const myRecord = loginActivityRecords.find(a => {
+                const recId = String(a.id || a.ID || a.Id || a['ID'] || '').trim();
+                const recUname = String(a.username || a.active_user_name || a.activeUserName || a['Username'] || '').trim().toLowerCase();
+                return recId === currentDevId && recUname === currentUname;
+            });
+            
+            if (myRecord) {
+                const approvalStatus = String(
+                    myRecord.approval_status ||
+                    myRecord.approvalStatus ||
+                    myRecord['Approval Status'] ||
+                    myRecord['approvalStatus'] ||
+                    'Pending'
+                ).trim();
                 
-                const currentDevId = String(currentSessionActivityId || getUniqueDeviceId()).trim();
-                const currentUname = String(loggedInUser.user_name || loggedInUser.username || '').trim().toLowerCase();
-                
-                const myRecord = loginActivityRecords.find(a => {
-                    const recId = String(a.id || a.ID || a.Id || a['ID'] || '').trim();
-                    const recUname = String(a.username || a.active_user_name || a.activeUserName || a['Username'] || '').trim().toLowerCase();
-                    return recId === currentDevId || (currentUname && recUname === currentUname);
-                });
-                
-                if (myRecord) {
-                    const approvalStatus = String(
-                        myRecord.approval_status ||
-                        myRecord.approvalStatus ||
-                        myRecord['Approval Status'] ||
-                        myRecord['approvalStatus'] ||
-                        'Approved'
-                    ).trim();
-                    
-                    handleApprovalStateUI(approvalStatus);
-                }
+                handleApprovalStateUI(approvalStatus);
             }
-        } catch (e) {
-            console.warn("Real-time sync check skipped", e);
         }
+    } catch (e) {
+        console.warn("Real-time sync check skipped", e);
     }
+}
 
     function handleApprovalStateUI(status) {
         let banner = document.getElementById('approvalNoticeBanner');
@@ -2298,19 +2299,24 @@ window.addEventListener('popstate', (event) => {
             );
             
             if (matchedUser) {
-                const uniqueDevId = getUniqueDeviceId();
-                const existingRecord = loginActivityRecords.find(a => String(a.id || a.ID) === String(uniqueDevId));
-                
-                if (existingRecord) {
-                    const approvalStatus = existingRecord.approval_status || existingRecord.approvalStatus || 'Pending';
-                    if (approvalStatus === 'Revoked') {
-                        errDiv.textContent = "Access denied: This device has been revoked by warehouse management.";
-                        errDiv.classList.remove('hidden');
-                        setButtonLoading(loginBtn, false, "Log In");
-                        showLoading(false);
-                        return;
-                    }
-                }
+              // Inside handleLogin(e), right after if (matchedUser):
+const uniqueDevId = getUniqueDeviceId();
+const existingRecord = loginActivityRecords.find(a => {
+    const recId = String(a.id || a.ID || '').trim();
+    const recUname = String(a.username || a.active_user_name || a.activeUserName || '').trim().toLowerCase();
+    return recId === String(uniqueDevId).trim() === uInput;
+});
+
+if (existingRecord) {
+    const approvalStatus = existingRecord.approval_status || existingRecord.approvalStatus || 'Pending';
+    if (approvalStatus === 'Revoked') {
+        errDiv.textContent = "Access denied: This user and device combination has been revoked by warehouse management.";
+        errDiv.classList.remove('hidden');
+        setButtonLoading(loginBtn, false, "Log In");
+        showLoading(false);
+        return;
+    }
+}
                 
                 loggedInUser = matchedUser;
                 userPermissions = matchedUser.access ? matchedUser.access.split(',').map(s => s.trim().toLowerCase()) : [];
