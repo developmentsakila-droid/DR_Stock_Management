@@ -184,7 +184,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.75   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.71   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -2264,10 +2264,34 @@ function startDeviceApprovalPolling() {
     }
 }
 
+function getRecordActivityId(record) {
+    return String(
+        record.id ||
+        record.ID ||
+        record.Id ||
+        record['ID'] ||
+        record.activity_id ||
+        record.activityId ||
+        record.session_id ||
+        record.sessionId ||
+        ''
+    ).trim();
+}
+
+function getRecordDeviceId(record) {
+    return String(
+        record.device_id ||
+        record.deviceId ||
+        record['Device ID'] ||
+        record.device ||
+        ''
+    ).trim();
+}
+
 async function checkApprovalStatusSilently() {
     if (!loggedInUser) return;
-
-    // Also evaluate elapsed pending time on every 5s tick even if network hiccups
+    
+    // Evaluate elapsed pending time on every 5s tick even if network hiccups
     const currentStoredBanner = document.getElementById('approvalNoticeBanner');
     if (currentStoredBanner && localStorage.getItem(PENDING_SINCE_STORAGE_KEY)) {
         const pendingStart = getPendingStartTime();
@@ -2276,37 +2300,60 @@ async function checkApprovalStatusSilently() {
             return;
         }
     }
-
+    
     try {
         const response = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, {
             cache: 'no-store'
         });
         const data = await response.json();
-
+        
         if (data.status === "success" && Array.isArray(data.loginActivity)) {
             loginActivityRecords = data.loginActivity;
-
-            const currentDevId = String(currentSessionActivityId || getUniqueDeviceId()).trim();
+            
+            const sessionActId = String(
+                currentSessionActivityId ||
+                localStorage.getItem('warehouse_current_activity_id') ||
+                ''
+            ).trim();
+            const localDevId = typeof getUniqueDeviceId === 'function' ?
+                String(getUniqueDeviceId()).trim() :
+                '';
             const currentUname = String(
                 loggedInUser.user_name || loggedInUser.username || ''
             ).trim().toLowerCase();
-
-            // Match by Device ID + Username first, falling back to latest matching Username
-            const myRecord =
+            
+            // 1. Exact match by Session/Activity ID + Username
+            let myRecord = sessionActId ?
                 loginActivityRecords.find(a => {
-                    const recId = String(a.id || a.ID || a.Id || a['ID'] || '').trim();
+                    const recActId = getRecordActivityId(a);
                     const recUname = String(
                         a.username || a.active_user_name || a.activeUserName || a['Username'] || ''
                     ).trim().toLowerCase();
-                    return recId === currentDevId && recUname === currentUname;
-                }) ||
-                [...loginActivityRecords].reverse().find(a => {
+                    return recActId === sessionActId && (!currentUname || recUname === currentUname);
+                }) :
+                null;
+            
+            // 2. Fallback to exact Device ID + Username (latest matching row)
+            if (!myRecord && localDevId) {
+                myRecord = [...loginActivityRecords].reverse().find(a => {
+                    const recDevId = getRecordDeviceId(a) || getRecordActivityId(a);
                     const recUname = String(
                         a.username || a.active_user_name || a.activeUserName || a['Username'] || ''
                     ).trim().toLowerCase();
-                    return currentUname && recUname === currentUname;
+                    return recDevId === localDevId && (!currentUname || recUname === currentUname);
                 });
-
+            }
+            
+            // 3. Only fall back to username when neither a session ID nor a device ID matched
+            if (!myRecord && !sessionActId && !localDevId && currentUname) {
+                myRecord = [...loginActivityRecords].reverse().find(a => {
+                    const recUname = String(
+                        a.username || a.active_user_name || a.activeUserName || a['Username'] || ''
+                    ).trim().toLowerCase();
+                    return recUname === currentUname;
+                });
+            }
+            
             if (myRecord) {
                 const approvalStatus = String(
                     myRecord.approval_status ||
@@ -2315,7 +2362,7 @@ async function checkApprovalStatusSilently() {
                     myRecord['approvalStatus'] ||
                     'Pending'
                 ).trim();
-
+                
                 handleApprovalStateUI(approvalStatus);
             }
         }
