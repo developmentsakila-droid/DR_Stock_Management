@@ -247,7 +247,7 @@
             </div>
         </div>
 
-        <div id="card-login-activity" onclick="openLoginActivityModal()" class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
+        <!--<div id="card-login-activity" onclick="openLoginActivityModal()" class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
             <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl font-bold border border-indigo-500/20">
                 <i class="fa-solid fa-shield-halved"></i>
             </div>
@@ -256,19 +256,23 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400">Check logged-in persons and active devices in real-time (30s refresh).</p>
             </div>
         </div>
+        -->
 
         <!-- 3. ADD NEW CARD INSIDE #moduleCardsGrid (right after #card-login-activity) -->
 <div id="card-live-map" onclick="switchTab('liveMap')" class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
-  <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xl font-bold border border-sky-500/20">
-    <i class="fa-solid fa-satellite-dish"></i>
-  </div>
-  <div class="space-y-1">
-    <h4 class="font-extrabold text-base text-slate-900 dark:text-white">Live Device Map</h4>
-    <p class="text-xs text-slate-500 dark:text-slate-400">Track portal login devices &amp; real-time GPS locations on map.</p>
-  </div>
-</div>
-        
-               
+    <div class="flex items-start justify-between gap-2">
+        <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xl font-bold border border-sky-500/20">
+            <i class="fa-solid fa-satellite-dish"></i>
+        </div>
+        <button type="button" onclick="event.stopPropagation(); openLoginActivityModal();" class="px-2.5 py-1 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-600 dark:text-indigo-400 text-[11px] font-extrabold border border-indigo-500/30 transition flex items-center gap-1">
+            <i class="fa-solid fa-shield-halved"></i> Login Activity
+        </button>
+    </div>
+    <div class="space-y-1">
+        <h4 class="font-extrabold text-base text-slate-900 dark:text-white">Live Device Map</h4>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Real-time GPS tracking and active device locations.</p>
+    </div>
+</div>      
        <!-- 
         <div id="card-leave-request" onclick="switchTab('leaveRequest')" class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
     <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl font-bold border border-rose-500/20">
@@ -2362,7 +2366,24 @@ window.addEventListener('popstate', (event) => {
                 cardEl.style.display = hasAccess ? 'flex' : 'none';
             }
         });
+        
+        
+        const canAccessLiveMapCard = permissions.some(perm => {
+    const label = String(perm).toLowerCase();
+    return label.includes('live device map') || label.includes('live map') || label.includes('login activity');
+});
+
+const liveMapCard = document.getElementById('card-live-map');
+if (liveMapCard) {
+    liveMapCard.classList.toggle('hidden', !canAccessLiveMapCard);
+}
+
+
     }
+    
+    
+    
+    
 
     function showLoading(show, text = "Saving.....") {
         document.getElementById('loadingText').textContent = text;
