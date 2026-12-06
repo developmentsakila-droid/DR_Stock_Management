@@ -184,7 +184,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.71   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.7   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -2056,7 +2056,9 @@ let CALENDAR_DATES = [];
         checkExistingSession();
         fetchAllData();
         initScheduleDateDefaults();
-        
+        const userLevel = String(loggedInUser?.user_level || "").trim().toLowerCase();
+const canViewAllUsers = Array.isArray(access1) && access1.includes(userLevel);
+initLiveDeviceMap(canViewAllUsers);
         // Initialize mobile phone back button support
         history.replaceState({ tab: 'dashboard' }, document.title, window.location.href);
     });
@@ -2280,9 +2282,8 @@ function getRecordActivityId(record) {
 
 function getRecordDeviceId(record) {
     return String(
-        record.device_id ||
-        record.deviceId ||
-        record['Device ID'] ||
+
+        record['device'] ||
         record.device ||
         ''
     ).trim();
@@ -2684,10 +2685,10 @@ if (monthSelect) {
         }
 
 else if (tab === 'liveMap') {
-    const userLevel = String(loggedInUser?.user_level || "").trim().toLowerCase();
-    const canViewAllUsers = Array.isArray(access1) && access1.includes(userLevel);
-    initLiveDeviceMap(canViewAllUsers);
-    document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'liveMap');
+   // const userLevel = String(loggedInUser?.user_level || "").trim().toLowerCase();
+  //  const canViewAllUsers = Array.isArray(access1) && access1.includes(userLevel);
+  //  initLiveDeviceMap(canViewAllUsers);
+  //  document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'liveMap');
 }
 
 else if (tab === 'leaveRequest') {
