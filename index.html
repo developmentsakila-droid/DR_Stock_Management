@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Warehouse - Management Portal</title>
-    <!-- Tailwind CSS sesdwwfgfsd-->
+    <!-- Tailwind CSS sesdfgfsd-->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -132,6 +132,35 @@
     </div>
 </div>
 
+<!-- ================= DEVICE QUARANTINE / PENDING APPROVAL GATE ================= -->
+<div id="deviceQuarantineOverlay" class="fixed inset-0 bg-slate-950/95 backdrop-blur-xl z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-card dark:bg-slate-900 border-2 border-amber-500/60 rounded-3xl max-w-md w-full p-8 shadow-2xl text-center space-y-5">
+        <div class="w-16 h-16 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center text-3xl mx-auto animate-pulse border border-amber-500/30">
+            <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div class="space-y-1.5">
+            <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-extrabold uppercase tracking-wider">Zero-Trust Device Verification</span>
+            <h2 class="text-xl font-black text-slate-900 dark:text-white">Device Awaiting Approval</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                This hardware fingerprint is registered as <strong>Pending</strong>. Access to warehouse modules is locked until a Manager or Executive approves this device.
+            </p>
+        </div>
+        <div class="bg-slate-100 dark:bg-slate-950 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 text-left text-[11px] font-mono space-y-1">
+            <div><span class="text-slate-400">User:</span> <strong id="quarantineUser" class="text-slate-900 dark:text-white">-</strong></div>
+            <div><span class="text-slate-400">Hardware ID:</span> <strong id="quarantineDevId" class="text-emerald-500">-</strong></div>
+            <div><span class="text-slate-400">Status:</span> <span class="text-amber-500 font-bold">PENDING MANAGER APPROVAL (Auto-checking every 3s)</span></div>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="checkApprovalStatusSilently()" class="w-1/2 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-2xl text-xs transition">
+                <i class="fa-solid fa-rotate mr-1"></i> Check Now
+            </button>
+            <button onclick="logout()" class="w-1/2 py-3 bg-rose-600 hover:bg-rose-700 text-white font-extrabold rounded-2xl text-xs transition">
+                <i class="fa-solid fa-right-from-bracket mr-1"></i> Sign Out
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- Global Loading Overlay -->
 <div id="loadingOverlay" class="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-50 flex items-center justify-center hidden">
     <div class="glass-card dark:bg-slate-900/90 p-6 rounded-3xl shadow-2xl flex flex-col items-center gap-3 border border-slate-200 dark:border-slate-800">
@@ -184,7 +213,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.6   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.65   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -1625,28 +1654,31 @@
     </section>
 </div>
 
-<!-- ================= TAB: LIVE DEVICE MAP ================= -->
+<!-- ================= TAB: LIVE DEVICE MAP & DEEP SECURITY LOG ================= -->
 <div id="sectionLiveMap" class="space-y-4 hidden">
     <section class="glass-card dark:bg-gray-900/90 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
                 <h4 class="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                    <i class="fa-solid fa-satellite-dish text-sky-500"></i> All Portal Devices Live Log &amp; Map
+                    <i class="fa-solid fa-shield-halved text-sky-500"></i> All Portal Devices Live Log &amp; Security Map
                     <span id="liveAutoRefreshBadge" class="text-[10px] font-extrabold text-emerald-600 bg-emerald-50 dark:bg-emerald-950 px-2.5 py-1 rounded-xl flex items-center gap-1.5 border border-emerald-200 dark:border-emerald-900">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Auto-refreshing (3s)
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Live Telemetry (3s)
                     </span>
                 </h4>
-                <p class="text-xs text-slate-500 font-medium">Real-time GPS positions, login activity, and device approval status.</p>
+                <p class="text-xs text-slate-500 font-medium">Hardware fingerprints, geofence distance, session integrity, and real-time device lockouts.</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap justify-end">
                 <button onclick="shareCurrentDeviceLocation(true)" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
                     <i class="fa-solid fa-location-crosshairs"></i> Ping My GPS
                 </button>
                 <button id="refreshLiveMapBtn" onclick="refreshLiveDevicesMap(true)" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-extrabold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
-    <i id="refreshLiveMapIcon" class="fa-solid fa-rotate"></i> Refresh Now
-</button>
+                    <i id="refreshLiveMapIcon" class="fa-solid fa-rotate"></i> Refresh
+                </button>
+                <button onclick="revokeAllPendingDevices()" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-extrabold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-ban"></i> Block All Pending
+                </button>
                 <button onclick="exportLiveDevicesCSV()" class="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-file-csv"></i> Export CSV
+                    <i class="fa-solid fa-file-csv"></i> Export Audit CSV
                 </button>
                 <button onclick="switchTab('dashboard')" class="px-3.5 py-2 bg-rose-400 dark:bg-rose-900 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition">
                     <i class="fa-solid fa-arrow-left mr-1"></i> Back
@@ -1654,8 +1686,36 @@
             </div>
         </div>
 
+        <!-- Live Security KPI Summary Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
+                <span class="text-[10px] font-extrabold uppercase text-emerald-500">Approved Devices</span>
+                <p id="secStatApproved" class="text-xl font-black text-slate-900 dark:text-white">0</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+                <span class="text-[10px] font-extrabold uppercase text-amber-500">Pending Approval</span>
+                <p id="secStatPending" class="text-xl font-black text-amber-500">0</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20">
+                <span class="text-[10px] font-extrabold uppercase text-rose-500">Revoked / Blocked</span>
+                <p id="secStatRevoked" class="text-xl font-black text-rose-500">0</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-sky-500/10 border border-sky-500/20">
+                <span class="text-[10px] font-extrabold uppercase text-sky-500">Security Alerts</span>
+                <p id="secStatAlerts" class="text-xl font-black text-sky-500">0</p>
+            </div>
+        </div>
+
+        <!-- Search & Risk Filter Bar -->
         <div class="flex flex-col sm:flex-row gap-3">
-            <input id="liveDeviceFilterInput" type="text" oninput="renderLiveDeviceLogs()" placeholder="Filter by Username, Device ID, or Approval Status..." class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white" />
+            <input id="liveDeviceFilterInput" type="text" oninput="renderLiveDeviceLogs()" placeholder="Filter by Username, Hardware ID, Risk Flag, or Status..." class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white" />
+            <select id="liveDeviceStatusFilter" onchange="renderLiveDeviceLogs()" class="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-900 dark:text-white">
+                <option value="ALL">All Statuses</option>
+                <option value="Approved">Approved Only</option>
+                <option value="Pending">Pending Only</option>
+                <option value="Revoked">Revoked Only</option>
+                <option value="ALERTS">Risk Alerts Only</option>
+            </select>
             <span id="liveGpsStatusBadge" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-500 whitespace-nowrap flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> GPS Ready
             </span>
@@ -1663,35 +1723,34 @@
 
         <div id="liveDeviceMap" class="border border-slate-200 dark:border-slate-800 shadow-inner"></div>
 
-        <!-- Live Devices & Approval Status Table -->
+        <!-- Deep Live Devices & Security Log Table -->
         <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
             <table class="w-full text-xs text-left border-collapse">
                 <thead>
                     <tr class="bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-extrabold uppercase text-[11px]">
-                        <th class="p-3">User / Device ID</th>
-                        <th class="p-3">Device Info</th>
-                        <th class="p-3">Latitude</th>
-                        <th class="p-3">Longitude</th>
-                        <th class="p-3">Speed</th>
-                        <th class="p-3">Last Update</th>
-                        <th class="p-3">Approval Status</th>
+                        <th class="p-3">User &amp; Hardware ID</th>
+                        <th class="p-3">Device &amp; Telemetry</th>
+                        <th class="p-3">GPS / Warehouse Dist.</th>
+                        <th class="p-3">Risk &amp; Security Flags</th>
+                        <th class="p-3">Last Heartbeat</th>
+                        <th class="p-3">Access Control</th>
                     </tr>
                 </thead>
                 <tbody id="liveDeviceLogBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
-                    <tr><td colspan="7" class="text-center py-6 text-slate-400">Waiting for device GPS data...</td></tr>
+                    <tr><td colspan="6" class="text-center py-6 text-slate-400">Initializing hardware telemetry...</td></tr>
                 </tbody>
             </table>
         </div>
     </section>
 
-    <!-- Login Activity & Access Control Card inside Live Device Map -->
+    <!-- Login Activity & User Module Access Control -->
     <section class="glass-card dark:bg-gray-900/90 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
         <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
             <h4 class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                <i class="fa-solid fa-shield-halved text-indigo-500"></i> Login Activity &amp; User Access Permissions
+                <i class="fa-solid fa-user-lock text-indigo-500"></i> Session Audit Log &amp; Role Module Permissions
             </h4>
             <span class="text-[11px] font-bold text-indigo-500 bg-indigo-500/10 px-3 py-1 rounded-xl border border-indigo-500/20">
-                Live Sync Active
+                Zero-Trust Enforcement Active
             </span>
         </div>
         <div id="liveCardLoginActivityContainer" class="overflow-x-auto"></div>
@@ -2107,75 +2166,6 @@ window.addEventListener('popstate', (event) => {
     }
 
     // ================= UNIQUE DEVICE IDENTIFICATION =================
-    function getUniqueDeviceId() {
-        let devId = localStorage.getItem('warehouse_device_id');
-        if (!devId) {
-            devId = 'dev-' + Math.random().toString(36).substring(2, 15) + '-' + Date.now();
-            localStorage.setItem('warehouse_device_id', devId);
-        }
-        return devId;
-    }
-
-    function checkExistingSession() {
-        const savedUser = localStorage.getItem('warehouse_user');
-        if (savedUser) {
-            try {
-                loggedInUser = JSON.parse(savedUser);
-                userPermissions = loggedInUser.access ? loggedInUser.access.split(',').map(s => s.trim().toLowerCase()) : [];
-                currentSessionActivityId = localStorage.getItem('warehouse_current_activity_id') || getUniqueDeviceId();
-                
-                document.getElementById('loginOverlay').classList.add('hidden');
-                document.getElementById('userGreeting').textContent = `${loggedInUser.user_name} (${loggedInUser.user_level})`;
-                document.getElementById('dashboardWelcomeTitle').textContent = `Welcome, ${loggedInUser.user_name}!`;
-                applyAccessControl();
-                
-                startDeviceApprovalPolling();
-                checkApprovalStatusSilently();
-                startDeviceGpsTracking();
-                
-            } catch (e) {
-                localStorage.removeItem('warehouse_user');
-            }
-        } else {
-            document.getElementById('loginOverlay').classList.remove('hidden');
-        }
-    }
-
-    async function logUserSession(user) {
-        const deviceModel = navigator.userAgent.includes('Mobile') ? (navigator.userAgent.includes('Samsung') ? 'Samsung Mobile' : 'Mobile Device') : 'Desktop / PC';
-        const uniqueDevId = getUniqueDeviceId();
-        currentSessionActivityId = uniqueDevId;
-        localStorage.setItem('warehouse_current_activity_id', uniqueDevId);
-        
-        const initialApproval = (user.user_level === 'Admin' || user.user_level === 'Executive') ? 'Approved' : 'Pending';
-        
-        const activityRecord = {
-            id: uniqueDevId,
-            username: user.user_name || user.username,
-            userLevel: user.user_level || 'User',
-            device: `${deviceModel} [${uniqueDevId.substring(4, 10)}]`,
-            time: new Date().toISOString().replace('T', ' ').substring(0, 19),
-            status: 'Active',
-            approvalStatus: initialApproval
-        };
-        
-        try {
-            const response = await fetch(API_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain' },
-                body: JSON.stringify({ action: 'logLoginActivity', data: activityRecord })
-            });
-            const resJson = await response.json();
-            if (resJson.approvalStatus) {
-                handleApprovalStateUI(resJson.approvalStatus);
-            }
-            startDeviceApprovalPolling();
-            startDeviceGpsTracking();
-            
-        } catch (e) {
-            console.warn("Failed to log activity", e);
-        }
-    }
 
     function startDeviceApprovalPolling() {
         if (deviceApprovalCheckInterval) clearInterval(deviceApprovalCheckInterval);
@@ -2198,145 +2188,11 @@ window.addEventListener('popstate', (event) => {
         });
     }
 
-    async function checkApprovalStatusSilently() {
-        if (!loggedInUser) return;
-        try {
-            const response = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, {
-                cache: 'no-store'
-            });
-            const data = await response.json();
-            
-            if (data.status === "success" && data.loginActivity) {
-                loginActivityRecords = data.loginActivity;
-                
-                const currentDevId = String(currentSessionActivityId || getUniqueDeviceId()).trim();
-                const currentUname = String(loggedInUser.user_name || loggedInUser.username || '').trim().toLowerCase();
-                
-                const myRecord = loginActivityRecords.find(a => {
-                    const recId = String(a.id || a.ID || a.Id || a['ID'] || '').trim();
-                    const recUname = String(a.username || a.active_user_name || a.activeUserName || a['Username'] || '').trim().toLowerCase();
-                    return recId === currentDevId || (currentUname && recUname === currentUname);
-                });
-                
-                if (myRecord) {
-                    const approvalStatus = String(
-                        myRecord.approval_status ||
-                        myRecord.approvalStatus ||
-                        myRecord['Approval Status'] ||
-                        myRecord['approvalStatus'] ||
-                        'Approved'
-                    ).trim();
-                    
-                    handleApprovalStateUI(approvalStatus);
-                }
-            }
-        } catch (e) {
-            console.warn("Real-time sync check skipped", e);
-        }
-    }
+ 
 
-    function handleApprovalStateUI(status) {
-        let banner = document.getElementById('approvalNoticeBanner');
-        
-        if (status === 'Revoked') {
-            if (deviceApprovalCheckInterval) {
-                clearInterval(deviceApprovalCheckInterval);
-                deviceApprovalCheckInterval = null;
-            }
-            if (loginActivityInterval) {
-                clearInterval(loginActivityInterval);
-                loginActivityInterval = null;
-            }
-            
-            localStorage.removeItem('warehouse_user');
-            localStorage.removeItem('warehouse_current_activity_id');
-            loggedInUser = null;
-            userPermissions = [];
-            
-            document.getElementById('loginOverlay').classList.remove('hidden');
-            const passInp = document.getElementById('loginPass');
-            if (passInp) passInp.value = '';
-            
-            const errDiv = document.getElementById('loginError');
-            if (errDiv) {
-                errDiv.textContent = "Access Denied: Your device access has been revoked by warehouse management.";
-                errDiv.classList.remove('hidden');
-            }
-            return;
-        }
-        
-        if (status === 'Pending') {
-            if (!banner) {
-                banner = document.createElement('div');
-                banner.id = 'approvalNoticeBanner';
-                banner.className = 'fixed top-0 inset-x-0 bg-amber-400 text-white text-xs sm:text-sm font-bold py-1.5 px-2 z-50 text-center shadow-lg flex items-center justify-center gap-2 animate-pulse';
-                document.body.prepend(banner);
-            }
-            banner.innerHTML = `
-                <i class="fa-solid fa-triangle-exclamation text-base"></i>
-                <span>Device Access Status: <strong>PENDING APPROVAL</strong></span>
-            `;
-        } else {
-            if (banner) banner.remove();
-        }
-    }
+    
 
-    async function handleLogin(e) {
-        e.preventDefault();
-        const uInput = document.getElementById('loginUser').value.trim().toLowerCase();
-        const pInput = document.getElementById('loginPass').value.trim();
-        const errDiv = document.getElementById('loginError');
-        const loginBtn = document.getElementById('loginBtn');
-        
-        setButtonLoading(loginBtn, true, "Log In");
-        showLoading(true, "Authenticating...");
-        
-        try {
-            await fetchAllData(true);
-            
-            const matchedUser = loginRecords.find(item =>
-                String(item.user_name || item.username || "").trim().toLowerCase() === uInput &&
-                String(item.password || "").trim() === pInput
-            );
-            
-            if (matchedUser) {
-                const uniqueDevId = getUniqueDeviceId();
-                const existingRecord = loginActivityRecords.find(a => String(a.id || a.ID) === String(uniqueDevId));
-                
-                if (existingRecord) {
-                    const approvalStatus = existingRecord.approval_status || existingRecord.approvalStatus || 'Pending';
-                    if (approvalStatus === 'Revoked') {
-                        errDiv.textContent = "Access denied: This device has been revoked by warehouse management.";
-                        errDiv.classList.remove('hidden');
-                        setButtonLoading(loginBtn, false, "Log In");
-                        showLoading(false);
-                        return;
-                    }
-                }
-                
-                loggedInUser = matchedUser;
-                userPermissions = matchedUser.access ? matchedUser.access.split(',').map(s => s.trim().toLowerCase()) : [];
-                localStorage.setItem('warehouse_user', JSON.stringify(matchedUser));
-                
-                await logUserSession(matchedUser);
-                
-                document.getElementById('loginOverlay').classList.add('hidden');
-                document.getElementById('userGreeting').textContent = `${matchedUser.user_name} (${matchedUser.user_level})`;
-                document.getElementById('dashboardWelcomeTitle').textContent = `Welcome, ${matchedUser.user_name}!`;
-                errDiv.classList.add('hidden');
-                applyAccessControl();
-            } else {
-                errDiv.textContent = "Invalid username or password.";
-                errDiv.classList.remove('hidden');
-            }
-        } catch (err) {
-            errDiv.textContent = "Connection error. Please check your network.";
-            errDiv.classList.add('hidden');
-        } finally {
-            setButtonLoading(loginBtn, false, "Log In");
-            showLoading(false);
-        }
-    }
+    
 
     function extractTimeInputVal(val) {
         if (!val) return '';
@@ -2370,16 +2226,7 @@ window.addEventListener('popstate', (event) => {
         return str.substring(0, 10);
     }
 
-    function logout() {
-        localStorage.removeItem('warehouse_user');
-        loggedInUser = null;
-        userPermissions = [];
-        document.getElementById('loginUser').value = '';
-        document.getElementById('loginPass').value = '';
-        document.getElementById('loginError').classList.add('hidden');
-        document.getElementById('loginOverlay').classList.remove('hidden');
-        switchTab('dashboard');
-    }
+   
 
     function applyAccessControl() {
         const modules = [
@@ -6861,42 +6708,6 @@ function shareCurrentDeviceLocation(manualClick = false) {
     );
 }
 
-async function sendGpsCoordsToBackend(pos) {
-    if (!loggedInUser) return;
-    const uniqueDevId = getUniqueDeviceId();
-    const deviceModel = navigator.userAgent.includes('Mobile')
-        ? (navigator.userAgent.includes('Samsung') ? 'Samsung Mobile' : 'Mobile Device')
-        : 'Desktop / PC';
-    const speedKmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
-
-    const payload = {
-        id: uniqueDevId,
-        username: loggedInUser.user_name || loggedInUser.username || 'User',
-        userLevel: loggedInUser.user_level || 'User',
-        device: `${deviceModel} [${uniqueDevId.substring(4, 10)}]`,
-        lat: pos.coords.latitude,
-        lng: pos.coords.longitude,
-        speed: speedKmh,
-        updatedAt: new Date().toISOString()
-    };
-
-    latestPortalDevices[uniqueDevId] = payload;
-    const badge = document.getElementById('liveGpsStatusBadge');
-    if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> GPS Active (${payload.lat.toFixed(4)}, ${payload.lng.toFixed(4)})`;
-
-    try {
-        await fetch(API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({ action: 'updateDeviceLocation', data: payload })
-        });
-    } catch (e) {
-        console.warn("Failed to sync GPS location:", e);
-    }
-}
-
-
-// 2. UPDATE initLiveDeviceMap, refreshLiveDevicesMap, and renderLiveDeviceLogs in <script>
 let canViewAllLiveDevices = false;
 
 function isManagerOrExecutiveLogin() {
@@ -6964,68 +6775,33 @@ function updateLiveMapMarkers(devicesList) {
 }
 
 function getVisibleDeviceEntries() {
-    const allEntries = normalizeDeviceEntries(latestPortalDevices);
-    if (isManagerOrExecutiveLogin()) {
-        return allEntries;
-    }
-    const currentDevId = String(getUniqueDeviceId()).trim();
-    const currentUser = String(loggedInUser?.user_name || loggedInUser?.username || "").trim().toLowerCase();
-    return allEntries.filter(d =>
-        String(d.id).trim() === currentDevId ||
-        (currentUser && String(d.username).trim().toLowerCase() === currentUser)
-    );
+const merged = {};
+if (typeof latestPortalDevices === "object" && latestPortalDevices) {
+Object.keys(latestPortalDevices).forEach(k => {
+merged[k] = { ...latestPortalDevices[k] };
+});
+}
+if (Array.isArray(typeof loginActivityRecords !== "undefined" ? loginActivityRecords : [])) {
+loginActivityRecords.forEach(row => {
+const id = String(row.id || row.ID || "").trim();
+if (!id) return;
+merged[id] = {
+id: id,
+username: row.active_user_name || row.username || "User",
+userLevel: row.level || row.userLevel || "User",
+device: row.device || "",
+approvalStatus: row.approval_status || row.approvalStatus || "Pending",
+lat: parseFloat(row.lat) || 0,
+lng: parseFloat(row.lng) || 0,
+speed: parseFloat(row.speed) || 0,
+updatedAt: row.time || row.updatedAt || "",
+...(merged[id] || {})
+};
+});
+}
+return Object.values(merged);
 }
 
-function renderLiveDeviceLogs() {
-    const query = (document.getElementById("liveDeviceFilterInput")?.value || "").trim().toLowerCase();
-    const tbody = document.getElementById("liveDeviceLogBody");
-    if (!tbody) return;
-    
-    const canApprove = isManagerOrExecutiveLogin();
-    const list = getVisibleDeviceEntries()
-        .filter((d) => !query || `${d.id} ${d.username} ${d.device} ${d.approvalStatus}`.toLowerCase().includes(query))
-        .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
-    
-    if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">No portal devices found.</td></tr>`;
-        return;
-    }
-    
-    tbody.innerHTML = list.map((d) => {
-        const hasCoords = Number.isFinite(d.lat) && Number.isFinite(d.lng) && d.lat !== 0 && d.lng !== 0;
-        const clickAttr = hasCoords ? `onclick="focusLiveDevice('${d.id}', ${d.lat}, ${d.lng})"` : "";
-        const status = d.approvalStatus || "Pending";
-        
-        const selectBg = status === 'Approved' ?
-            'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' :
-            (status === 'Revoked' ?
-                'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30' :
-                'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30');
-        
-        const approvalCell = canApprove ?
-            `<select onclick="event.stopPropagation()" onchange="updateDeviceApprovalFromMap('${d.id}', this.value)" class="px-2.5 py-1 rounded-1xl text-xs font-extrabold border ${selectBg}">
-                    <option value="Pending" ${status === 'Pending' ? 'selected' : ''}>Pending</option>
-                    <option value="Approved" ${status === 'Approved' ? 'selected' : ''}>Approved</option>
-                    <option value="Revoked" ${status === 'Revoked' ? 'selected' : ''}>Revoked</option>
-               </select>` :
-            `<span class="px-2.5 py-1 rounded-xl text-xs font-extrabold border ${selectBg}">${status}</span>`;
-        
-        return `
-            <tr ${clickAttr} class="hover:bg-slate-50 dark:hover:bg-slate-900 ${hasCoords ? "cursor-pointer" : ""} transition">
-                <td class="p-3 font-bold text-sky-600 dark:text-sky-400">
-                    <div>${d.username}</div>
-                    <div class="text-[10px] font-mono text-slate-400">${d.id}</div>
-                </td>
-                <td class="p-3 font-mono text-slate-600 dark:text-slate-300">${d.device}</td>
-                <td class="p-3 font-mono">${hasCoords ? d.lat.toFixed(5) : "No GPS"}</td>
-                <td class="p-3 font-mono">${hasCoords ? d.lng.toFixed(5) : "No GPS"}</td>
-                <td class="p-3 font-bold">${d.speed} km/h</td>
-                <td class="p-3 text-slate-500">${d.updatedAt ? new Date(d.updatedAt).toLocaleString() : "-"}</td>
-                <td class="p-3" onclick="event.stopPropagation()">${approvalCell}</td>
-            </tr>
-        `;
-    }).join("");
-}
 
 async function updateDeviceApprovalFromMap(activityId, newStatus) {
     if (latestPortalDevices[activityId]) {
@@ -7140,74 +6916,588 @@ function focusLiveDevice(id, lat, lng) {
 }
 
 
-async function refreshLiveDevicesMap(isManual = false) {
-    const btn = document.getElementById("refreshLiveMapBtn");
-    const icon = document.getElementById("refreshLiveMapIcon");
-    
-    if (isManual) {
-        if (icon) icon.classList.add("fa-spin");
-        if (btn) btn.disabled = true;
-    }
-    
+// ================= SECURITY CONFIGURATION =================
+const SECURITY_CONFIG = {
+    WAREHOUSE_LAT: 6.7645,       // Poruwadanda / Warehouse Lat (Update to exact warehouse GPS)
+    WAREHOUSE_LNG: 80.0435,      // Poruwadanda / Warehouse Lng
+    GEOFENCE_RADIUS_KM: 2.5,     // Flag devices outside 2.5 km (except Drivers)
+    MAX_LOGIN_ATTEMPTS: 5,       // Lock login after 5 failed attempts
+    LOCKOUT_MINUTES: 5,          // 5-minute lockout window
+    IDLE_TIMEOUT_MS: 20 * 60 * 1000, // 20-minute inactivity auto-logout
+    STRICT_PENDING_LOCK: true    // Block Pending devices from accessing portal until Approved
+};
+
+let cachedHardwareFingerprint = null;
+let lastActivityTimestamp = Date.now();
+let idleMonitorInterval = null;
+
+// ================= 1. HARDWARE SHA-256 FINGERPRINTING =================
+async function generateHardwareFingerprint() {
+    if (cachedHardwareFingerprint) return cachedHardwareFingerprint;
+
+    const components = [
+        navigator.userAgent || '',
+        navigator.language || '',
+        navigator.platform || '',
+        String(navigator.hardwareConcurrency || ''),
+        String(navigator.deviceMemory || ''),
+        `${screen.width}x${screen.height}x${screen.colorDepth}`,
+        Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+    ];
+
     try {
-        const allowAll = isManagerOrExecutiveLogin();
-        const currentDevId = String(getUniqueDeviceId()).trim();
-        const currentUser = String(loggedInUser?.user_name || loggedInUser?.username || "").trim().toLowerCase();
-        
-        const ingestRecords = (records) => {
-            if (!Array.isArray(records)) return;
-            records.forEach((rec, idx) => {
-                const norm = {};
-                Object.keys(rec || {}).forEach(k => { norm[k.trim().toLowerCase()] = rec[k]; });
-                
-                const key = String(norm.id || norm.device_id || norm.deviceid || `dev-${idx}`).trim();
-                const recUser = String(norm.username || norm.active_user_name || norm.user_name || norm.user || "").trim();
-                const isOwnRecord = key === currentDevId || (currentUser && recUser.toLowerCase() === currentUser);
-                
-                if (allowAll || isOwnRecord) {
-                    const rawLat = norm.lat ?? norm.latitude ?? latestPortalDevices[key]?.lat;
-                    const rawLng = norm.lng ?? norm.longitude ?? latestPortalDevices[key]?.lng;
-                    const lat = (rawLat !== "" && rawLat !== null && rawLat !== undefined) ? Number(rawLat) : NaN;
-                    const lng = (rawLng !== "" && rawLng !== null && rawLng !== undefined) ? Number(rawLng) : NaN;
-                    
-                    latestPortalDevices[key] = {
-                        username: recUser || key,
-                        userLevel: norm.level || norm.userlevel || norm.user_level || "-",
-                        device: norm.device || norm.device_info || norm.browser || "Portal Device",
-                        lat: Number.isFinite(lat) ? lat : null,
-                        lng: Number.isFinite(lng) ? lng : null,
-                        speed: Number(norm.speed ?? 0),
-                        updatedAt: norm.updatedat || norm.time || norm.timestamp || norm.login_time || "",
-                        approvalStatus: norm.approval_status || norm['approval status'] || latestPortalDevices[key]?.approvalStatus || "Pending"
-                    };
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        ctx.textBaseline = 'top';
+        ctx.font = '14px Arial';
+        ctx.fillStyle = '#059669';
+        ctx.fillRect(10, 10, 80, 20);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText('HarumiWarehouse-SecFP-2026', 12, 12);
+        components.push(canvas.toDataURL());
+    } catch (e) {}
+
+    try {
+        const gl = document.createElement('canvas').getContext('webgl');
+        if (gl) {
+            const ext = gl.getExtension('WEBGL_debug_renderer_info');
+            if (ext) {
+                components.push(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '');
+            }
+        }
+    } catch (e) {}
+
+    const rawString = components.join('||');
+    if (window.crypto && window.crypto.subtle) {
+        const msgBuffer = new TextEncoder().encode(rawString);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        cachedHardwareFingerprint = 'HW-' + hex.substring(0, 16).toUpperCase();
+    } else {
+        let hash = 0;
+        for (let i = 0; i < rawString.length; i++) {
+            hash = ((hash << 5) - hash) + rawString.charCodeAt(i);
+            hash |= 0;
+        }
+        cachedHardwareFingerprint = 'HW-' + Math.abs(hash).toString(16).toUpperCase();
+    }
+
+    localStorage.setItem('warehouse_device_id', cachedHardwareFingerprint);
+    return cachedHardwareFingerprint;
+}
+
+function getUniqueDeviceId() {
+    return cachedHardwareFingerprint || localStorage.getItem('warehouse_device_id') || 'HW-INIT';
+}
+
+// ================= 2. TELEMETRY & GEOFENCE DISTANCE =================
+async function collectDeviceTelemetry() {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const networkInfo = conn ? `${(conn.effectiveType || 'net').toUpperCase()}` : 'Online';
+    let batteryInfo = 'N/A';
+
+    try {
+        if (navigator.getBattery) {
+            const bat = await navigator.getBattery();
+            batteryInfo = `${Math.round(bat.level * 100)}%${bat.charging ? '⚡' : ''}`;
+        }
+    } catch (e) {}
+
+    const isMobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+    const osLabel = navigator.userAgent.includes('Android') ? 'Android'
+        : navigator.userAgent.includes('iPhone') ? 'iOS'
+        : navigator.userAgent.includes('Windows') ? 'Windows'
+        : navigator.userAgent.includes('Mac') ? 'macOS' : 'OS';
+
+    return {
+        summary: `${isMobile ? 'Mobile' : 'Desktop'} (${osLabel}) • ${screen.width}x${screen.height} • ${networkInfo} • Bat:${batteryInfo}`,
+        network: networkInfo,
+        battery: batteryInfo
+    };
+}
+
+function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+    if (!Number.isFinite(lat1) || !Number.isFinite(lon1)) return null;
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon / 2) ** 2;
+    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+// ================= 3. IDLE TIMEOUT MONITOR =================
+function startSessionIdleMonitor() {
+    lastActivityTimestamp = Date.now();
+    ['mousemove', 'keydown', 'click', 'touchstart', 'scroll'].forEach(evt => {
+        window.addEventListener(evt, () => { lastActivityTimestamp = Date.now(); }, { passive: true });
+    });
+
+    if (idleMonitorInterval) clearInterval(idleMonitorInterval);
+    idleMonitorInterval = setInterval(() => {
+        if (!loggedInUser) return;
+        const idleMs = Date.now() - lastActivityTimestamp;
+        if (idleMs >= SECURITY_CONFIG.IDLE_TIMEOUT_MS) {
+            logout("Session expired due to 20 minutes of inactivity.");
+        }
+    }, 5000);
+}
+
+// ================= 4. BRUTE-FORCE LOGIN LOCKOUT =================
+function getLoginLockState(username) {
+    const key = `sec_lock_${username.toLowerCase()}`;
+    const raw = localStorage.getItem(key);
+    if (!raw) return { count: 0, lockedUntil: 0 };
+    try { return JSON.parse(raw); } catch (e) { return { count: 0, lockedUntil: 0 }; }
+}
+
+function recordFailedLoginAttempt(username) {
+    const key = `sec_lock_${username.toLowerCase()}`;
+    const state = getLoginLockState(username);
+    state.count += 1;
+    if (state.count >= SECURITY_CONFIG.MAX_LOGIN_ATTEMPTS) {
+        state.lockedUntil = Date.now() + (SECURITY_CONFIG.LOCKOUT_MINUTES * 60 * 1000);
+    }
+    localStorage.setItem(key, JSON.stringify(state));
+    return state;
+}
+
+function clearLoginLockState(username) {
+    localStorage.removeItem(`sec_lock_${username.toLowerCase()}`);
+}
+
+// ================= 5. SESSION & LOGIN HARDENING =================
+async function checkExistingSession() {
+    await generateHardwareFingerprint();
+    const savedUser = localStorage.getItem('warehouse_user');
+    if (savedUser) {
+        try {
+            loggedInUser = JSON.parse(savedUser);
+            const hwId = await generateHardwareFingerprint();
+
+            // Bind session strictly to current hardware fingerprint
+            if (loggedInUser._boundHwId && loggedInUser._boundHwId !== hwId) {
+                logout("Security Alert: Session hardware fingerprint mismatch.");
+                return;
+            }
+
+            userPermissions = loggedInUser.access ? loggedInUser.access.split(',').map(s => s.trim().toLowerCase()) : [];
+            currentSessionActivityId = hwId;
+            localStorage.setItem('warehouse_current_activity_id', hwId);
+
+            document.getElementById('loginOverlay').classList.add('hidden');
+            document.getElementById('userGreeting').textContent = `${loggedInUser.user_name} (${loggedInUser.user_level})`;
+            document.getElementById('dashboardWelcomeTitle').textContent = `Welcome, ${loggedInUser.user_name}!`;
+            applyAccessControl();
+
+            startDeviceApprovalPolling();
+            await checkApprovalStatusSilently();
+            startDeviceGpsTracking();
+            startSessionIdleMonitor();
+        } catch (e) {
+            localStorage.removeItem('warehouse_user');
+        }
+    } else {
+        document.getElementById('loginOverlay').classList.remove('hidden');
+    }
+}
+
+async function logUserSession(user, overrideStatus = null) {
+    const hwId = await generateHardwareFingerprint();
+    const telemetry = await collectDeviceTelemetry();
+    currentSessionActivityId = hwId;
+    localStorage.setItem('warehouse_current_activity_id', hwId);
+
+    const levelLower = String(user.user_level || '').trim().toLowerCase();
+    const defaultApproval = (levelLower === 'admin' || levelLower === 'executive') ? 'Approved' : 'Pending';
+    const initialApproval = overrideStatus || defaultApproval;
+
+    const activityRecord = {
+        id: hwId,
+        username: user.user_name || user.username,
+        userLevel: user.user_level || 'User',
+        device: `${telemetry.summary} [${hwId}]`,
+        time: new Date().toISOString().replace('T', ' ').substring(0, 19),
+        status: 'Active',
+        approvalStatus: initialApproval
+    };
+
+    try {
+        const response = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({ action: 'logLoginActivity', data: activityRecord })
+        });
+        const resJson = await response.json();
+        handleApprovalStateUI(resJson.approvalStatus || initialApproval);
+        startDeviceApprovalPolling();
+        startDeviceGpsTracking();
+        startSessionIdleMonitor();
+    } catch (e) {
+        console.warn("Failed to log activity", e);
+        handleApprovalStateUI(initialApproval);
+    }
+}
+
+async function handleLogin(e) {
+    e.preventDefault();
+    const uInput = document.getElementById('loginUser').value.trim().toLowerCase();
+    const pInput = document.getElementById('loginPass').value.trim();
+    const errDiv = document.getElementById('loginError');
+    const loginBtn = document.getElementById('loginBtn');
+
+    // Check Brute-Force Lockout
+    const lockState = getLoginLockState(uInput);
+    if (lockState.lockedUntil > Date.now()) {
+        const minsLeft = Math.ceil((lockState.lockedUntil - Date.now()) / 60000);
+        errDiv.textContent = `Account temporarily locked due to repeated failed attempts. Try again in ${minsLeft} min(s).`;
+        errDiv.classList.remove('hidden');
+        return;
+    }
+
+    setButtonLoading(loginBtn, true, "Log In");
+    showLoading(true, "Verifying Hardware & Credentials...");
+
+    try {
+        const hwId = await generateHardwareFingerprint();
+        await fetchAllData(true);
+
+        const matchedUser = loginRecords.find(item =>
+            String(item.user_name || item.username || "").trim().toLowerCase() === uInput &&
+            String(item.password || "").trim() === pInput
+        );
+
+        if (matchedUser) {
+            clearLoginLockState(uInput);
+
+            // Check if this hardware ID is already Approved or Revoked in sheet
+            const existingRecord = loginActivityRecords.find(a =>
+                String(a.id || a.ID || '').trim() === hwId
+            );
+
+            let resolvedStatus = null;
+            if (existingRecord) {
+                resolvedStatus = String(existingRecord.approval_status || existingRecord.approvalStatus || 'Pending').trim();
+                if (resolvedStatus === 'Revoked') {
+                    errDiv.textContent = `ACCESS REVOKED: Hardware ID [${hwId}] is blocked by Warehouse Security.`;
+                    errDiv.classList.remove('hidden');
+                    setButtonLoading(loginBtn, false, "Log In");
+                    showLoading(false);
+                    return;
                 }
-            });
-        };
-        
-        if (typeof loginActivityRecords !== "undefined" && Array.isArray(loginActivityRecords)) {
-            ingestRecords(loginActivityRecords);
+            }
+
+            matchedUser._boundHwId = hwId;
+            loggedInUser = matchedUser;
+            userPermissions = matchedUser.access ? matchedUser.access.split(',').map(s => s.trim().toLowerCase()) : [];
+            localStorage.setItem('warehouse_user', JSON.stringify(matchedUser));
+
+            await logUserSession(matchedUser, resolvedStatus);
+
+            document.getElementById('loginOverlay').classList.add('hidden');
+            document.getElementById('userGreeting').textContent = `${matchedUser.user_name} (${matchedUser.user_level})`;
+            document.getElementById('dashboardWelcomeTitle').textContent = `Welcome, ${matchedUser.user_name}!`;
+            errDiv.classList.add('hidden');
+            applyAccessControl();
+        } else {
+            const updatedLock = recordFailedLoginAttempt(uInput);
+            const remaining = Math.max(0, SECURITY_CONFIG.MAX_LOGIN_ATTEMPTS - updatedLock.count);
+            errDiv.textContent = remaining > 0
+                ? `Invalid credentials. ${remaining} attempt(s) remaining before security lockout.`
+                : `Too many failed attempts. Locked for ${SECURITY_CONFIG.LOCKOUT_MINUTES} minutes.`;
+            errDiv.classList.remove('hidden');
+
+            // Audit failed login attempt to Live Log
+            fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify({
+                    action: 'logLoginActivity',
+                    data: {
+                        id: `${hwId}-FAIL`,
+                        username: `FAILED:${uInput}`,
+                        userLevel: 'ALERT',
+                        device: `Failed Login Attempt [${hwId}]`,
+                        time: new Date().toISOString().replace('T', ' ').substring(0, 19),
+                        status: 'Failed',
+                        approvalStatus: 'Revoked'
+                    }
+                })
+            }).catch(() => {});
         }
-        
-        const res = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, { cache: "no-store" });
-        const data = await res.json();
-        if (Array.isArray(data.loginActivity)) {
-            loginActivityRecords = data.loginActivity;
-        }
-        const records = data.deviceLocations || data.loginActivity || data.records || data.data || (Array.isArray(data) ? data : []);
-        ingestRecords(records);
-        
-        const list = getVisibleDeviceEntries();
-        updateLiveMapMarkers(list.filter(d => Number.isFinite(d.lat) && Number.isFinite(d.lng) && d.lat !== 0 && d.lng !== 0));
-        renderLiveDeviceLogs();
-        renderEmbeddedLoginActivityCard();
     } catch (err) {
-        console.warn("Live map sync error:", err);
+        errDiv.textContent = "Security verification error. Check network connection.";
+        errDiv.classList.remove('hidden');
     } finally {
-        if (isManual) {
-            if (icon) icon.classList.remove("fa-spin");
-            if (btn) btn.disabled = false;
+        setButtonLoading(loginBtn, false, "Log In");
+        showLoading(false);
+    }
+}
+
+function logout(reasonMessage = "") {
+    if (deviceApprovalCheckInterval) { clearInterval(deviceApprovalCheckInterval); deviceApprovalCheckInterval = null; }
+    if (loginActivityInterval) { clearInterval(loginActivityInterval); loginActivityInterval = null; }
+    if (idleMonitorInterval) { clearInterval(idleMonitorInterval); idleMonitorInterval = null; }
+    if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+
+    localStorage.removeItem('warehouse_user');
+    localStorage.removeItem('warehouse_current_activity_id');
+    loggedInUser = null;
+    userPermissions = [];
+
+    document.getElementById('deviceQuarantineOverlay')?.classList.add('hidden');
+    document.getElementById('approvalNoticeBanner')?.remove();
+    document.getElementById('loginUser').value = '';
+    document.getElementById('loginPass').value = '';
+
+    const errDiv = document.getElementById('loginError');
+    if (reasonMessage && errDiv) {
+        errDiv.textContent = reasonMessage;
+        errDiv.classList.remove('hidden');
+    } else if (errDiv) {
+        errDiv.classList.add('hidden');
+    }
+
+    document.getElementById('loginOverlay').classList.remove('hidden');
+    switchTabWithoutPush('dashboard');
+}
+
+// ================= 6. STRICT QUARANTINE & REVOCATION GATE =================
+async function checkApprovalStatusSilently() {
+    if (!loggedInUser) return;
+    try {
+        const hwId = await generateHardwareFingerprint();
+        const response = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, { cache: 'no-store' });
+        const data = await response.json();
+
+        if (data.status === "success" && Array.isArray(data.loginActivity)) {
+            loginActivityRecords = data.loginActivity;
+            const myRecord = loginActivityRecords.find(a =>
+                String(a.id || a.ID || '').trim() === hwId
+            );
+
+            if (myRecord) {
+                const approvalStatus = String(
+                    myRecord.approval_status || myRecord.approvalStatus || 'Pending'
+                ).trim();
+                handleApprovalStateUI(approvalStatus);
+            }
+        }
+    } catch (e) {
+        console.warn("Approval sync check skipped", e);
+    }
+}
+
+function handleApprovalStateUI(status) {
+    const quarantineOverlay = document.getElementById('deviceQuarantineOverlay');
+    let banner = document.getElementById('approvalNoticeBanner');
+
+    if (status === 'Revoked') {
+        logout("ACCESS REVOKED: Your device has been locked by Warehouse Management.");
+        return;
+    }
+
+    if (status === 'Pending') {
+        if (SECURITY_CONFIG.STRICT_PENDING_LOCK && quarantineOverlay) {
+            document.getElementById('quarantineUser').textContent = `${loggedInUser?.user_name || ''} (${loggedInUser?.user_level || ''})`;
+            document.getElementById('quarantineDevId').textContent = getUniqueDeviceId();
+            quarantineOverlay.classList.remove('hidden');
+        } else if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'approvalNoticeBanner';
+            banner.className = 'fixed top-0 inset-x-0 bg-amber-500 text-slate-950 text-xs font-extrabold py-1.5 px-2 z-50 text-center shadow-lg';
+            banner.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Device Access: PENDING APPROVAL`;
+            document.body.prepend(banner);
+        }
+    } else {
+        if (quarantineOverlay) quarantineOverlay.classList.add('hidden');
+        if (banner) banner.remove();
+    }
+}
+
+// ================= 7. ENHANCED GPS + DEEP DEVICE LIVE LOG =================
+async function sendGpsCoordsToBackend(pos) {
+    if (!loggedInUser) return;
+    const hwId = await generateHardwareFingerprint();
+    const telemetry = await collectDeviceTelemetry();
+    const speedKmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
+    const accuracyM = pos.coords.accuracy ? Math.round(pos.coords.accuracy) : null;
+
+    const payload = {
+        id: hwId,
+        username: loggedInUser.user_name || loggedInUser.username || 'User',
+        userLevel: loggedInUser.user_level || 'User',
+        device: `${telemetry.summary} [${hwId}]`,
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        accuracy: accuracyM,
+        speed: speedKmh,
+        updatedAt: new Date().toISOString()
+    };
+
+    latestPortalDevices[hwId] = { ...latestPortalDevices[hwId], ...payload };
+    const badge = document.getElementById('liveGpsStatusBadge');
+    if (badge) {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> GPS (${payload.lat.toFixed(4)}, ${payload.lng.toFixed(4)} ±${accuracyM || '?'}m)`;
+    }
+
+    try {
+        await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({ action: 'updateDeviceLocation', data: payload })
+        });
+    } catch (e) {
+        console.warn("Failed to sync GPS location:", e);
+    }
+}
+
+function evaluateDeviceSecurityRisks(device, allDevices) {
+    const flags = [];
+    const role = String(device.userLevel || '').toLowerCase();
+    const hasCoords = Number.isFinite(device.lat) && Number.isFinite(device.lng) && device.lat !== 0;
+
+    if (!hasCoords) {
+        flags.push({ label: 'GPS BLOCKED', color: 'bg-rose-500/15 text-rose-500 border-rose-500/30' });
+    } else {
+        const distKm = calculateDistanceKm(
+            device.lat, device.lng,
+            SECURITY_CONFIG.WAREHOUSE_LAT, SECURITY_CONFIG.WAREHOUSE_LNG
+        );
+        if (distKm !== null && distKm > SECURITY_CONFIG.GEOFENCE_RADIUS_KM && role !== 'driver') {
+            flags.push({ label: `OUTSIDE ZONE (${distKm.toFixed(1)}km)`, color: 'bg-amber-500/15 text-amber-500 border-amber-500/30' });
         }
     }
+
+    if (String(device.username || '').startsWith('FAILED:')) {
+        flags.push({ label: 'BRUTE-FORCE ALERT', color: 'bg-rose-600 text-white border-rose-700' });
+    }
+
+    // Detect if same hardware ID logged into multiple usernames
+    const usersOnSameHw = new Set(
+        allDevices.filter(x => x.id === device.id).map(x => String(x.username || '').toLowerCase())
+    );
+    if (usersOnSameHw.size > 1) {
+        flags.push({ label: 'MULTI-USER DEVICE', color: 'bg-purple-500/15 text-purple-400 border-purple-500/30' });
+    }
+
+    if (flags.length === 0) {
+        flags.push({ label: 'VERIFIED SAFE', color: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' });
+    }
+    return flags;
+}
+
+function renderLiveDeviceLogs() {
+    const query = (document.getElementById("liveDeviceFilterInput")?.value || "").trim().toLowerCase();
+    const statusFilter = document.getElementById("liveDeviceStatusFilter")?.value || "ALL";
+    const tbody = document.getElementById("liveDeviceLogBody");
+    if (!tbody) return;
+
+    const canApprove = isManagerOrExecutiveLogin();
+    const visibleAll = getVisibleDeviceEntries();
+
+    // Update Security KPI strip
+    let approvedCount = 0, pendingCount = 0, revokedCount = 0, alertCount = 0;
+    visibleAll.forEach(d => {
+        if (d.approvalStatus === 'Approved') approvedCount++;
+        else if (d.approvalStatus === 'Revoked') revokedCount++;
+        else pendingCount++;
+
+        const risks = evaluateDeviceSecurityRisks(d, visibleAll);
+        if (risks.some(r => r.label !== 'VERIFIED SAFE')) alertCount++;
+    });
+
+    if (document.getElementById('secStatApproved')) document.getElementById('secStatApproved').textContent = approvedCount;
+    if (document.getElementById('secStatPending')) document.getElementById('secStatPending').textContent = pendingCount;
+    if (document.getElementById('secStatRevoked')) document.getElementById('secStatRevoked').textContent = revokedCount;
+    if (document.getElementById('secStatAlerts')) document.getElementById('secStatAlerts').textContent = alertCount;
+
+    const list = visibleAll
+        .map(d => ({ ...d, _risks: evaluateDeviceSecurityRisks(d, visibleAll) }))
+        .filter(d => {
+            if (statusFilter === 'ALERTS') {
+                if (!d._risks.some(r => r.label !== 'VERIFIED SAFE')) return false;
+            } else if (statusFilter !== 'ALL' && d.approvalStatus !== statusFilter) {
+                return false;
+            }
+            const riskLabels = d._risks.map(r => r.label).join(' ');
+            return !query || `${d.id} ${d.username} ${d.device} ${d.approvalStatus} ${riskLabels}`.toLowerCase().includes(query);
+        })
+        .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+
+    if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">No devices match current security filters.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = list.map((d) => {
+        const hasCoords = Number.isFinite(d.lat) && Number.isFinite(d.lng) && d.lat !== 0 && d.lng !== 0;
+        const distKm = hasCoords ? calculateDistanceKm(d.lat, d.lng, SECURITY_CONFIG.WAREHOUSE_LAT, SECURITY_CONFIG.WAREHOUSE_LNG) : null;
+        const clickAttr = hasCoords ? `onclick="focusLiveDevice('${d.id}', ${d.lat}, ${d.lng})"` : "";
+        const status = d.approvalStatus || "Pending";
+
+        const selectBg = status === 'Approved'
+            ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'
+            : (status === 'Revoked' ? 'bg-rose-500/15 text-rose-500 border-rose-500/30' : 'bg-amber-500/15 text-amber-500 border-amber-500/30');
+
+        const riskBadgesHtml = d._risks.map(r =>
+            `<span class="inline-block px-2 py-0.5 rounded-lg text-[10px] font-extrabold border ${r.color} mr-1 mb-1">${r.label}</span>`
+        ).join('');
+
+        const approvalCell = canApprove
+            ? `<div class="flex items-center gap-1.5">
+                <select onclick="event.stopPropagation()" onchange="updateDeviceApprovalFromMap('${d.id}', this.value)" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border ${selectBg}">
+                    <option value="Pending" ${status === 'Pending' ? 'selected' : ''}>Pending</option>
+                    <option value="Approved" ${status === 'Approved' ? 'selected' : ''}>Approved</option>
+                    <option value="Revoked" ${status === 'Revoked' ? 'selected' : ''}>Revoked</option>
+                </select>
+                <button onclick="event.stopPropagation(); updateDeviceApprovalFromMap('${d.id}', 'Revoked')" title="Force Kick & Revoke" class="p-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+               </div>`
+            : `<span class="px-2.5 py-1 rounded-xl text-xs font-extrabold border ${selectBg}">${status}</span>`;
+
+        return `
+            <tr ${clickAttr} class="hover:bg-slate-50 dark:hover:bg-slate-900 ${hasCoords ? "cursor-pointer" : ""} transition">
+                <td class="p-3 font-bold text-sky-600 dark:text-sky-400">
+                    <div>${d.username} <span class="text-[10px] text-slate-400">(${d.userLevel})</span></div>
+                    <div class="text-[10px] font-mono text-emerald-500">${d.id}</div>
+                </td>
+                <td class="p-3 font-mono text-[11px] text-slate-600 dark:text-slate-300 max-w-xs">${d.device}</td>
+                <td class="p-3 font-mono text-[11px]">
+                    ${hasCoords
+                        ? `<div>${d.lat.toFixed(5)}, ${d.lng.toFixed(5)}</div>
+                           <div class="text-[10px] text-slate-400">Warehouse: <strong>${distKm.toFixed(2)} km</strong> • ${d.speed} km/h</div>`
+                        : `<span class="text-rose-500 font-bold">No GPS Signal</span>`}
+                </td>
+                <td class="p-3">${riskBadgesHtml}</td>
+                <td class="p-3 text-slate-500 text-[11px]">${d.updatedAt ? new Date(d.updatedAt).toLocaleString() : "-"}</td>
+                <td class="p-3" onclick="event.stopPropagation()">${approvalCell}</td>
+            </tr>
+        `;
+    }).join("");
+}
+
+async function revokeAllPendingDevices() {
+    if (!isManagerOrExecutiveLogin()) {
+        alert("Access Denied: Only Managers or Executives can perform bulk security lockouts.");
+        return;
+    }
+    const pendingDevices = getVisibleDeviceEntries().filter(d => (d.approvalStatus || 'Pending') === 'Pending');
+    if (pendingDevices.length === 0) {
+        alert("No pending devices to block.");
+        return;
+    }
+    if (!confirm(`Block and revoke all ${pendingDevices.length} pending device(s)?`)) return;
+
+    showLoading(true, "Revoking all pending devices...");
+    for (const dev of pendingDevices) {
+        await updateDeviceApprovalStatus(dev.id, 'Revoked');
+    }
+    await refreshLiveDevicesMap(true);
+    showLoading(false);
 }
 
 
