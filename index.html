@@ -184,7 +184,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.711   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.7222   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -5965,27 +5965,23 @@ function setAttendanceTableLoading() {
     if (otEl) otEl.textContent = '0.00 hrs';
 }
 
+// Clean replacement for the duplicate resetAttendanceFilters + truncated end of applyScheduleSummaryFilters
 function resetAttendanceFilters() {
     document.getElementById('attFilterMonth').value = '';
     document.getElementById('attFilterEmployee').value = '';
     document.getElementById('attFilterStartDate').value = '';
     document.getElementById('attFilterEndDate').value = '';
-    
-    // Show spinner immediately in table body when Reset is clicked
     setAttendanceTableLoading();
     
     const monthSelect = document.getElementById('attFilterMonth');
     if (monthSelect) {
         const currentMonthStr = String(new Date().getMonth() + 1).padStart(2, '0');
         monthSelect.value = currentMonthStr;
-        const year = new Date().getFullYear();
-        const lastDay = String(new Date(year, parseInt(currentMonthStr, 10), 0).getDate()).padStart(2, '0');
-        document.getElementById('attFilterStartDate').value = `${year}-${currentMonthStr}-01`;
-        document.getElementById('attFilterEndDate').value = `${year}-${currentMonthStr}-${lastDay}`;
+        onAttendanceMonthChange(currentMonthStr);
     }
-    
     loadAttendanceData();
 }
+
 
    async function loadAttendanceData() {
     try {
