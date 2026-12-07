@@ -184,7 +184,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.7   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.711   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -2141,41 +2141,114 @@ window.addEventListener('popstate', (event) => {
         }
     }
 
-    async function logUserSession(user) {
-        const deviceModel = navigator.userAgent.includes('Mobile') ? (navigator.userAgent.includes('Samsung') ? 'Samsung Mobile' : 'Mobile Device') : 'Desktop / PC';
-        const uniqueDevId = getUniqueDeviceId();
-        currentSessionActivityId = uniqueDevId;
-        localStorage.setItem('warehouse_current_activity_id', uniqueDevId);
-        
-        const initialApproval = (user.user_level === 'Admin' || user.user_level === 'Executive') ? 'Approved' : 'Pending';
-        
-        const activityRecord = {
-            id: uniqueDevId,
-            username: user.user_name || user.username,
-            userLevel: user.user_level || 'User',
-            device: `${deviceModel} [${uniqueDevId.substring(4, 10)}]`,
-            time: new Date().toISOString().replace('T', ' ').substring(0, 19),
-            status: 'Active',
-            approvalStatus: initialApproval
-        };
-        
+async function logUserSession(user) {
+    const exactDeviceName = await getExactDeviceName(); // <-- Replaces old Mobile/Desktop check
+    const uniqueDevId = getUniqueDeviceId();
+    currentSessionActivityId = uniqueDevId;
+    localStorage.setItem('warehouse_current_activity_id', uniqueDevId);
+    
+    const initialApproval = (user.user_level === 'Admin' || user.user_level === 'Executive') ? 'Approved' : 'Pending';
+    
+    const activityRecord = {
+        id: uniqueDevId,
+        username: user.user_name,
+        userLevel: user.user_level || 'User',
+        device: `${exactDeviceName} [${uniqueDevId.substring(4, 10)}]`,
+        time: new Date().toISOString().replace('T', ' ').substring(0, 19),
+        status: 'Active',
+        approvalStatus: initialApproval
+    };
+    
+    try {
+        const response = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({ action: 'logLoginActivity', data: activityRecord })
+        });
+        const resJson = await response.json();
+        if (resJson.approvalStatus) {
+            handleApprovalStateUI(resJson.approvalStatus);
+        }
+        startDeviceApprovalPolling();
+        startDeviceGpsTracking();
+    } catch (e) {
+        console.warn("Failed to log activity", e);
+    }
+}
+
+async function getExactDeviceName() {
+    const ua = navigator.userAgent || "";
+    let os = "Unknown OS";
+    let browser = "Browser";
+    let model = "";
+    
+    // 1. Detect Browser
+    if (ua.includes("Edg/")) browser = "Edge";
+    else if (ua.includes("Chrome/") && !ua.includes("Edg/")) browser = "Chrome";
+    else if (ua.includes("Safari/") && !ua.includes("Chrome/")) browser = "Safari";
+    else if (ua.includes("Firefox/")) browser = "Firefox";
+    
+    // 2. Modern Chromium API (Gets exact Android model code like SM-A166P, Pixel 8, etc.)
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
         try {
-            const response = await fetch(API_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain' },
-                body: JSON.stringify({ action: 'logLoginActivity', data: activityRecord })
-            });
-            const resJson = await response.json();
-            if (resJson.approvalStatus) {
-                handleApprovalStateUI(resJson.approvalStatus);
+            const hints = await navigator.userAgentData.getHighEntropyValues([
+                "model",
+                "platform",
+                "platformVersion"
+            ]);
+            if (hints.platform) {
+                os = hints.platform;
+                if (hints.platformVersion) {
+                    const majorVer = hints.platformVersion.split('.')[0];
+                    if (hints.platform === "Windows") {
+                        os = parseInt(majorVer) >= 13 ? "Windows 11" : "Windows 10";
+                    } else if (majorVer !== "0") {
+                        os += ` ${majorVer}`;
+                    }
+                }
             }
-            startDeviceApprovalPolling();
-            startDeviceGpsTracking();
-            
+            if (hints.model) {
+                model = hints.model.trim(); // e.g., "SM-A166P"
+            }
         } catch (e) {
-            console.warn("Failed to log activity", e);
+            console.warn("High entropy hints blocked:", e);
         }
     }
+    
+    // 3. Fallback User-Agent Parsing (For Safari, iOS, Firefox, or older browsers)
+    if (!model) {
+        if (/iPhone/.test(ua)) {
+            const match = ua.match(/OS (\d+[_\d]*)/);
+            const iosVer = match ? match[1].replace(/_/g, '.') : '';
+            model = `Apple iPhone${iosVer ? ' (iOS ' + iosVer + ')' : ''}`;
+        } else if (/iPad/.test(ua)) {
+            model = "Apple iPad";
+        } else if (/Android/.test(ua)) {
+            // Extracts device build string from UA, e.g., "SM-A166P" or "Redmi Note 12"
+            const androidMatch = ua.match(/Android\s+([0-9.]+);\s*([^;)]+)/);
+            if (androidMatch) {
+                os = `Android ${androidMatch[1]}`;
+                const rawModel = androidMatch[2].replace(/Build\/.*$/, '').trim();
+                if (rawModel && rawModel !== "K") {
+                    model = rawModel;
+                }
+            }
+        } else if (/Windows NT 10\.0/.test(ua)) {
+            os = "Windows 10/11";
+        } else if (/Mac OS X/.test(ua)) {
+            os = "macOS";
+        } else if (/Linux/.test(ua)) {
+            os = "Linux";
+        }
+    }
+    
+    // 4. Format final clean device name
+    if (model) {
+        return `${model} (${os} - ${browser})`;
+    }
+    return `${os} PC (${browser})`;
+}
+
 
 
     function normalizeId(val) {
@@ -2244,6 +2317,205 @@ function findExactDeviceRecord(records, user) {
 
     return null;
 }
+            
+            
+            
+            
+        
+// ================= SECURITY & REVOCATION HARDENING =================
+const REVOCATION_CHECK_MS = 5000;
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours max session lifetime
+let securityEnforcerTimer = null;
+let isRevocationLockActive = false;
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function computeSessionDigest(userObj, deviceId, issuedAt) {
+    const raw = `${String(userObj?.user_name || userObj?.username || '').toLowerCase()}|${String(userObj?.user_level || '').toLowerCase()}|${String(deviceId || '')}|${String(issuedAt || '')}`;
+    let hash = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+        hash ^= raw.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(16);
+}
+
+function persistSecureSession(userObj) {
+    const deviceId = getUniqueDeviceId();
+    const sessionId = `${deviceId}::${Date.now()}::${Math.random().toString(36).slice(2, 8)}`;
+    const issuedAt = Date.now();
+    const envelope = {
+        user: userObj,
+        deviceId,
+        sessionId,
+        issuedAt,
+        sig: computeSessionDigest(userObj, deviceId, issuedAt)
+    };
+    currentSessionActivityId = sessionId;
+    localStorage.setItem('warehouse_user', JSON.stringify(userObj));
+    localStorage.setItem('warehouse_session_envelope', JSON.stringify(envelope));
+    localStorage.setItem('warehouse_current_activity_id', sessionId);
+}
+
+function verifyStoredSessionIntegrity() {
+    try {
+        const rawEnv = localStorage.getItem('warehouse_session_envelope');
+        const rawUser = localStorage.getItem('warehouse_user');
+        if (!rawEnv || !rawUser) return false;
+
+        const env = JSON.parse(rawEnv);
+        const parsedUser = JSON.parse(rawUser);
+        if (!env || !env.user || !env.issuedAt || !env.sig) return false;
+
+        if (Date.now() - Number(env.issuedAt) > SESSION_TTL_MS) {
+            return false;
+        }
+
+        const expectedSig = computeSessionDigest(env.user, env.deviceId, env.issuedAt);
+        if (env.sig !== expectedSig) return false;
+
+        const u1 = String(env.user.user_name || env.user.username || '').toLowerCase();
+        const u2 = String(parsedUser.user_name || parsedUser.username || '').toLowerCase();
+        const l1 = String(env.user.user_level || '').toLowerCase();
+        const l2 = String(parsedUser.user_level || '').toLowerCase();
+        if (!u1 || u1 !== u2 || l1 !== l2) return false;
+
+        currentSessionActivityId = env.sessionId;
+        return true;
+    } catch (_) {
+        return false;
+    }
+}
+
+function hardRevokeAndLock(message = "Access Revoked: Your session has been terminated by an administrator.") {
+    if (isRevocationLockActive) return;
+    isRevocationLockActive = true;
+
+    if (securityEnforcerTimer) {
+        clearInterval(securityEnforcerTimer);
+        securityEnforcerTimer = null;
+    }
+    if (typeof deviceApprovalCheckInterval !== 'undefined' && deviceApprovalCheckInterval) {
+        clearInterval(deviceApprovalCheckInterval);
+        deviceApprovalCheckInterval = null;
+    }
+    if (typeof loginActivityInterval !== 'undefined' && loginActivityInterval) {
+        clearInterval(loginActivityInterval);
+        loginActivityInterval = null;
+    }
+    if (typeof liveMapPollTimer !== 'undefined' && liveMapPollTimer) {
+        clearInterval(liveMapPollTimer);
+        liveMapPollTimer = null;
+    }
+
+    localStorage.removeItem('warehouse_user');
+    localStorage.removeItem('warehouse_session_envelope');
+    localStorage.removeItem('warehouse_current_activity_id');
+    if (typeof PENDING_SINCE_STORAGE_KEY !== 'undefined') {
+        localStorage.removeItem(PENDING_SINCE_STORAGE_KEY);
+    }
+
+    loggedInUser = null;
+    userPermissions = [];
+    currentSessionActivityId = null;
+
+    if (typeof switchTabWithoutPush === 'function') {
+        switchTabWithoutPush('dashboard');
+    }
+
+    const overlay = document.getElementById('loginOverlay');
+    if (overlay) overlay.classList.remove('hidden');
+
+    const errDiv = document.getElementById('loginError');
+    if (errDiv) {
+        errDiv.textContent = message;
+        errDiv.classList.remove('hidden');
+    }
+
+    setTimeout(() => { isRevocationLockActive = false; }, 1000);
+}
+
+function isRecordRevokedForCurrentSession(records, user) {
+    if (!Array.isArray(records) || !user) return false;
+    const uname = String(user.user_name || user.username || '').trim().toLowerCase();
+    const devId = String(getUniqueDeviceId() || '').trim().toLowerCase();
+    const sessId = String(currentSessionActivityId || localStorage.getItem('warehouse_current_activity_id') || '').trim().toLowerCase();
+
+    for (let i = records.length - 1; i >= 0; i--) {
+        const r = records[i] || {};
+        const recUser = String(r.active_user_name || r.activeUserName || r.username || r['Username'] || '').trim().toLowerCase();
+        const recId = String(r.id || r.ID || r.activity_id || r.activityId || '').trim().toLowerCase();
+        const recDev = String(r.device || r.device_id || r.deviceId || '').trim().toLowerCase();
+        const status = String(r.approval_status || r.approvalStatus || r['Approval Status'] || '').trim().toLowerCase();
+
+        const sameUser = !uname || recUser === uname;
+        const sameDeviceOrSession =
+            (sessId && (recId === sessId || recDev.includes(sessId))) ||
+            (devId && (recId === devId || recDev.includes(devId.replace(/^dev-/, '').slice(0, 6))));
+
+        if (sameUser && sameDeviceOrSession) {
+            return status === 'revoked';
+        }
+    }
+
+    // Also check if user-level revocation exists on the latest record for this user when no device ID matched
+    if (!devId && !sessId && uname) {
+        const latestUserRec = [...records].reverse().find(r =>
+            String(r.active_user_name || r.activeUserName || r.username || r['Username'] || '').trim().toLowerCase() === uname
+        );
+        if (latestUserRec) {
+            const st = String(latestUserRec.approval_status || latestUserRec.approvalStatus || latestUserRec['Approval Status'] || '').trim().toLowerCase();
+            if (st === 'revoked') return true;
+        }
+    }
+
+    return false;
+}
+
+async function enforceLiveRevocationCheck() {
+    if (!loggedInUser) return;
+
+    if (!verifyStoredSessionIntegrity()) {
+        hardRevokeAndLock("Session expired or tampered. Please log in again.");
+        return;
+    }
+
+    try {
+        const res = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.status === 'success' && Array.isArray(data.loginActivity)) {
+            loginActivityRecords = data.loginActivity;
+            if (isRecordRevokedForCurrentSession(loginActivityRecords, loggedInUser)) {
+                hardRevokeAndLock("Access Revoked: Your account or device access has been revoked.");
+            }
+        }
+    } catch (_) {
+        // Keep current session if transient network issue occurs; next tick will re-verify
+    }
+}
+
+function startSecurityEnforcer() {
+    if (securityEnforcerTimer) clearInterval(securityEnforcerTimer);
+    enforceLiveRevocationCheck();
+    securityEnforcerTimer = setInterval(enforceLiveRevocationCheck, REVOCATION_CHECK_MS);
+}
+
+
+
+
+            
+            
+            
+            
+            
+            
             
    const APPROVAL_POLL_INTERVAL_MS = 5000; // Check every 5 seconds
 const PENDING_AUTO_LOGOUT_MS = 60 * 60 * 1000; // 60 minutes in milliseconds
@@ -2438,7 +2710,7 @@ async function checkApprovalStatusSilently() {
                 loginActivityRecords.find(a => {
                     const recActId = getRecordActivityId(a);
                     const recUname = String(
-                        a.username || a.active_user_name || a.activeUserName || a['Username'] || ''
+                        a.username || a.active_user_name || a['Username'] || ''
                     ).trim().toLowerCase();
                     return recActId === sessionActId && (!currentUname || recUname === currentUname);
                 }) :
@@ -2449,7 +2721,7 @@ async function checkApprovalStatusSilently() {
                 myRecord = [...loginActivityRecords].reverse().find(a => {
                     const recDevId = getRecordDeviceId(a) || getRecordActivityId(a);
                     const recUname = String(
-                        a.username || a.active_user_name || a.activeUserName || a['Username'] || ''
+                        a.username || a.active_user_name || a['Username'] || ''
                     ).trim().toLowerCase();
                     return recDevId === localDevId && (!currentUname || recUname === currentUname);
                 });
@@ -2459,7 +2731,7 @@ async function checkApprovalStatusSilently() {
             if (!myRecord && !sessionActId && !localDevId && currentUname) {
                 myRecord = [...loginActivityRecords].reverse().find(a => {
                     const recUname = String(
-                        a.username || a.active_user_name || a.activeUserName || a['Username'] || ''
+                        a.username || a.active_user_name || a['Username'] || ''
                     ).trim().toLowerCase();
                     return recUname === currentUname;
                 });
@@ -2467,10 +2739,7 @@ async function checkApprovalStatusSilently() {
             
             if (myRecord) {
                 const approvalStatus = String(
-                    myRecord.approval_status ||
-                    myRecord.approvalStatus ||
                     myRecord['Approval Status'] ||
-                    myRecord['approvalStatus'] ||
                     'Pending'
                 ).trim();
                 
@@ -2522,90 +2791,96 @@ function handleApprovalStateUI(status) {
 }
 
 
-    async function handleLogin(e) {
-        e.preventDefault();
-        const uInput = document.getElementById('loginUser').value.trim().toLowerCase();
-        const pInput = document.getElementById('loginPass').value.trim();
-        const errDiv = document.getElementById('loginError');
-        const loginBtn = document.getElementById('loginBtn');
+  async function handleLogin(e) {
+    e.preventDefault();
+    
+    const uInput = document.getElementById('loginUser').value.trim().toLowerCase();
+    const pInput = document.getElementById('loginPass').value.trim();
+    const errDiv = document.getElementById('loginError');
+    const loginBtn = document.getElementById('loginBtn');
+    
+    if (loginBtn.disabled) return;
+    
+    errDiv.classList.add('hidden');
+    setButtonLoading(loginBtn, true, "Log In");
+    showLoading(true, "Authenticating...");
+    
+    try {
+        await fetchAllData(true);
         
-        setButtonLoading(loginBtn, true, "Log In");
-        showLoading(true, "Authenticating...");
+        const matchedUser = (loginRecords || []).find(item =>
+            String(item.user_name || item.username || "").trim().toLowerCase() === uInput &&
+            String(item.password || "").trim() === pInput
+        );
         
-        try {
-            await fetchAllData(true);
+        if (matchedUser) {
+            const uniqueDevId = String(getUniqueDeviceId()).trim();
+            const sessionId = String(localStorage.getItem('warehouse_current_activity_id') || uniqueDevId).trim();
+            const candidateIds = new Set([uniqueDevId, sessionId].filter(Boolean));
             
-            const matchedUser = loginRecords.find(item =>
-                String(item.user_name || item.username || "").trim().toLowerCase() === uInput &&
-                String(item.password || "").trim() === pInput
-            );
+            const existingRecord = [...(loginActivityRecords || [])].reverse().find(a => {
+                const recIds = [
+                    a.id,
+                    a.ID,
+                    a.Id,
+                    a.activity_id,
+                    a.activityId,
+                    a.device_id,
+                    a.deviceId
+                ].map(v => String(v || '').trim()).filter(Boolean);
+                
+                const recUname = String(
+                    a.username || a.active_user_name || a.activeUserName || ''
+                ).trim().toLowerCase();
+                
+                const matchesDevice = recIds.some(id => candidateIds.has(id));
+                const matchesUser = recUname === uInput;
+                return matchesDevice && matchesUser;
+            });
             
-            if (matchedUser) {
-    const uniqueDevId = String(getUniqueDeviceId()).trim();
-    const sessionId = String(localStorage.getItem('warehouse_current_activity_id') || uniqueDevId).trim();
-    const candidateIds = new Set([uniqueDevId, sessionId].filter(Boolean));
-    
-    const existingRecord = [...(loginActivityRecords || [])].reverse().find(a => {
-        const recIds = [
-            a.id,
-            a.ID,
-            a.Id,
-            a.activity_id,
-            a.activityId,
-            a.device_id,
-            a.deviceId
-        ].map(v => String(v || '').trim()).filter(Boolean);
-        
-        const recUname = String(
-            a.username || a.active_user_name || a.activeUserName || ''
-        ).trim().toLowerCase();
-        
-        const matchesDevice = recIds.some(id => candidateIds.has(id));
-        const matchesUser = !recUname || recUname === uInput;
-        return matchesDevice && matchesUser;
-    });
-    
-    if (existingRecord) {
-        const approvalStatus = String(
-            existingRecord.approval_status ||
-            existingRecord.approvalStatus ||
-            existingRecord['Approval Status'] ||
-            'Pending'
-        ).trim().toLowerCase();
-        
-        if (approvalStatus === 'revoked') {
-            errDiv.textContent = "Access denied: This user and device combination has been revoked by warehouse management.";
-            errDiv.classList.remove('hidden');
-            setButtonLoading(loginBtn, false, "Log In");
-            showLoading(false);
-            return;
-        }
-    }
-    
+            if (existingRecord) {
+                const approvalStatus = String(
+                    existingRecord['Approval Status'] ||
+                    'Pending'
+                ).trim().toLowerCase();
                 
-                loggedInUser = matchedUser;
-                userPermissions = matchedUser.access ? matchedUser.access.split(',').map(s => s.trim().toLowerCase()) : [];
-                localStorage.setItem('warehouse_user', JSON.stringify(matchedUser));
-                
-                await logUserSession(matchedUser);
-                
-                document.getElementById('loginOverlay').classList.add('hidden');
-                document.getElementById('userGreeting').textContent = `${matchedUser.user_name} (${matchedUser.user_level})`;
-                document.getElementById('dashboardWelcomeTitle').textContent = `Welcome, ${matchedUser.user_name}!`;
-                errDiv.classList.add('hidden');
-                applyAccessControl();
-            } else {
-                errDiv.textContent = "Invalid username or password.";
-                errDiv.classList.remove('hidden');
+                if (approvalStatus === 'revoked') {
+                    errDiv.textContent = "Access denied: This user and device combination has been revoked by warehouse management.";
+                    errDiv.classList.remove('hidden');
+                    return;
+                }
             }
-        } catch (err) {
-            errDiv.textContent = "Connection error. Please check your network.";
+            
+            const displayName = matchedUser.user_name || matchedUser.username || uInput;
+            const displayLevel = matchedUser.user_level || matchedUser.role || 'User';
+            
+            loggedInUser = matchedUser;
+            userPermissions = matchedUser.access ?
+                matchedUser.access.split(',').map(s => s.trim().toLowerCase()).filter(Boolean) :
+                [];
+            localStorage.setItem('warehouse_user', JSON.stringify(matchedUser));
+            
+            await logUserSession(matchedUser);
+            
+            document.getElementById('loginOverlay').classList.add('hidden');
+            document.getElementById('userGreeting').textContent = `${displayName} (${displayLevel})`;
+            document.getElementById('dashboardWelcomeTitle').textContent = `Welcome, ${displayName}!`;
             errDiv.classList.add('hidden');
-        } finally {
-            setButtonLoading(loginBtn, false, "Log In");
-            showLoading(false);
+            applyAccessControl();
+        } else {
+            errDiv.textContent = "Invalid username or password.";
+            errDiv.classList.remove('hidden');
         }
+    } catch (err) {
+        console.error("Login error:", err);
+        errDiv.textContent = "Connection error. Please check your network.";
+        errDiv.classList.remove('hidden');
+    } finally {
+        setButtonLoading(loginBtn, false, "Log In");
+        showLoading(false);
     }
+}
+
 
     function extractTimeInputVal(val) {
         if (!val) return '';
