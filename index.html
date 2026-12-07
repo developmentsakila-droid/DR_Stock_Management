@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Warehouse - Management Portal</title>
-    <!-- Tailwind CSS sesdfgfsd-->
+    <!-- Tailwind CSS sesdfsdgfsd-->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -213,7 +213,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.65   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.6   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -2112,15 +2112,16 @@ let CALENDAR_DATES = [];
     const access_driver = ["executive", "manager", "admin", "driver"];
     
     
-    document.addEventListener("DOMContentLoaded", () => {
-        initTheme();
-        checkExistingSession();
-        fetchAllData();
-        initScheduleDateDefaults();
-        
-        // Initialize mobile phone back button support
-        history.replaceState({ tab: 'dashboard' }, document.title, window.location.href);
-    });
+document.addEventListener("DOMContentLoaded", () => {
+    initTheme();
+    checkExistingSession();
+    fetchAllData();
+    initScheduleDateDefaults();
+    fetchDeliveryScheduleReport(document.getElementById('reportWeekNo')?.value || "43");
+    
+    // Initialize mobile phone back button support
+    history.replaceState({ tab: 'dashboard' }, document.title, window.location.href);
+});
 
    // ================= MOBILE BACK BUTTON HANDLING =================
 window.addEventListener('popstate', (event) => {
@@ -2308,13 +2309,16 @@ const sections = [
         });
         document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'dashboard');
         
-  if (tab === 'schedule') {
+        
+        
+        
+        if (tab === 'schedule') {
   const weekNo = document.getElementById('reportWeekNo')?.value || "43";
-  document.getElementById('backToDashBtn')?.classList.toggle('hidden', true);
+  document.getElementById('backToDashBtn')?.classList.toggle('hidden', tab === 'schedule');
 
   const userLevel = String(loggedInUser?.user_level || "").trim().toLowerCase();
-  const isAuthorized = access1.includes(userLevel);
-  const isAuthorizedAd = access_admin.includes(userLevel);
+  const isAuthorized = Array.isArray(access1) && access1.includes(userLevel);
+  const isAuthorizedAd = Array.isArray(access_admin) && access_admin.includes(userLevel);
 
   const saveBtnEl = document.getElementById('scsave');
   const saveBtnEldj = document.getElementById('downloadScheduleJpgBtn');
@@ -2323,21 +2327,17 @@ const sections = [
   const setVisible = (el, visible) => {
     if (!el) return;
     el.classList.toggle('hidden', !visible);
-    if (visible) {
-      el.classList.add('inline-flex');
-    } else {
-      el.classList.remove('inline-flex', 'flex');
-    }
+    el.classList.toggle('flex', visible);
   };
 
-  setVisible(saveBtnEldj, isAuthorized);
-  setVisible(saveBtnElde, isAuthorized);
+  // Show JPG/CSV download buttons to access1 (and admins if needed); show save button only to admins
+  setVisible(saveBtnEldj, isAuthorized || isAuthorizedAd);
+  setVisible(saveBtnElde, isAuthorized || isAuthorizedAd);
   setVisible(saveBtnEl, isAuthorizedAd);
+}  
 
-  if (typeof fetchDeliveryScheduleReport === 'function') {
-    fetchDeliveryScheduleReport(weekNo);
-  }
-}
+
+    
         
         
         else if (tab === 'deliverySummary') {
@@ -4041,6 +4041,7 @@ function downloadCSVReport() {
         
         fetchDeliveryScheduleReport(weekNo);
     }
+    
 
     function formatCustomDateTime(dateString) {
         if (!dateString) return "";
@@ -7095,9 +7096,10 @@ async function checkExistingSession() {
             localStorage.setItem('warehouse_current_activity_id', hwId);
 
             document.getElementById('loginOverlay').classList.add('hidden');
-            document.getElementById('userGreeting').textContent = `${loggedInUser.user_name} (${loggedInUser.user_level})`;
+           document.getElementById('userGreeting').textContent = `${loggedInUser.user_name} (${loggedInUser.user_level})`;
             document.getElementById('dashboardWelcomeTitle').textContent = `Welcome, ${loggedInUser.user_name}!`;
             applyAccessControl();
+            fetchDeliveryScheduleReport(document.getElementById('reportWeekNo')?.value || "43");
 
             startDeviceApprovalPolling();
             await checkApprovalStatusSilently();
