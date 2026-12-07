@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Warehouse - Management Portal</title>
-    <!-- Tailwind CSS sesdfgfsd-->
+    <!-- Tailwind CSS sesdwwfgfsd-->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -1527,7 +1527,9 @@
                         <th class="py-3 px-3">Start Time</th>
                         <th class="py-3 px-3">End Time</th>
                         <th class="py-3 px-3">GSM KM</th>
+                        <th class="py-3 px-3 text-right">Total Value</th>
                         <th class="py-3 px-3">Special Note</th>
+                        
                     </tr>
                 </thead>
                 <tbody id="schedSumTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
@@ -5576,26 +5578,45 @@ function resetAttendanceFilters() {
     let globalScheduleSummaryData = [];
 
     async function loadScheduleSummaryData() {
-        const tbody = document.getElementById('schedSumTableBody');
-        if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-blue-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Reloading.....</td></tr>`;
+    const tbody = document.getElementById('schedSumTableBody');
+    if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-blue-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Reloading.....</td></tr>`;
+    }
+    
+    try {
+        const response = await fetch(`${API_URL}?action=getDeliveryScheduleSummary&_t=${Date.now()}`);
+        const result = await response.json();
+        if (result.status === "success" && result.scheduleSummary) {
+            globalScheduleSummaryData = result.scheduleSummary;
+            populateScheduleSummaryDropdowns(globalScheduleSummaryData);
+            applyScheduleSummaryFilters();
         }
-        
-        try {
-            const response = await fetch(`${API_URL}?action=getDeliveryScheduleSummary&_t=${Date.now()}`);
-            const result = await response.json();
-            if (result.status === "success" && result.scheduleSummary) {
-                globalScheduleSummaryData = result.scheduleSummary;
-                populateScheduleSummaryDropdowns(globalScheduleSummaryData);
-                applyScheduleSummaryFilters();
-            }
-        } catch (e) {
-            console.warn("Failed to load schedule summary", e);
-            if (tbody) {
-                tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-rose-500 font-bold">Failed to load schedule data. Please check connection.</td></tr>`;
-            }
+    } catch (e) {
+        console.warn("Failed to load schedule summary", e);
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-rose-500 font-bold">Failed to load schedule data. Please check connection.</td></tr>`;
         }
     }
+}
+
+
+
+function getSchedulePlanTotalValue(row) {
+    const planNo = String(row.No || row.planNo || '').trim();
+    let total = 0;
+    
+    if (planNo && cachedDeliveryPlans && Array.isArray(cachedDeliveryPlans[planNo])) {
+        cachedDeliveryPlans[planNo].forEach(item => {
+            const val = parseFloat(String(item['Invoice Value'] || '0').replace(/[^0-9.-]+/g, ''));
+            if (!isNaN(val)) total += val;
+        });
+        return total;
+    }
+    
+    const directVal = parseFloat(String(row['Total Value'] || row['Invoice Value'] || '0').replace(/[^0-9.-]+/g, ''));
+    return isNaN(directVal) ? 0 : directVal;
+}
+
 
     function populateScheduleSummaryDropdowns(data) {
         const routesSet = new Set();
@@ -5616,36 +5637,40 @@ function resetAttendanceFilters() {
         document.getElementById('schedSumFilterLorry').innerHTML = '<option value="ALL">All Lorries</option>' + Array.from(lorriesSet).sort().map(l => `<option value="${l}">${l}</option>`).join('');
     }
 
-    function applyScheduleSummaryFilters() {
-        const filterDate = document.getElementById('schedSumFilterDate').value;
-        const filterRoute = document.getElementById('schedSumFilterRoute').value;
-        const filterDriver = document.getElementById('schedSumFilterDriver').value;
-        const filterHelper = document.getElementById('schedSumFilterHelper').value;
-        const filterLorry = document.getElementById('schedSumFilterLorry').value;
+function applyScheduleSummaryFilters() {
+    const filterDate = document.getElementById('schedSumFilterDate').value;
+    const filterRoute = document.getElementById('schedSumFilterRoute').value;
+    const filterDriver = document.getElementById('schedSumFilterDriver').value;
+    const filterHelper = document.getElementById('schedSumFilterHelper').value;
+    const filterLorry = document.getElementById('schedSumFilterLorry').value;
+    
+    const filtered = globalScheduleSummaryData.filter(row => {
+        const rowDate = extractDateInputVal(row.Date || row['End Date']);
+        const rowRoute = String(row['Route Name'] || '').trim();
+        const rowDriver = String(row.Driver || '').trim();
+        const rowHelper = String(row.Helper || '').trim();
+        const rowLorry = String(row.Lorry || '').trim();
         
-        const filtered = globalScheduleSummaryData.filter(row => {
-            const rowDate = extractDateInputVal(row.Date || row['End Date']);
-            const rowRoute = String(row['Route Name'] || '').trim();
-            const rowDriver = String(row.Driver || '').trim();
-            const rowHelper = String(row.Helper || '').trim();
-            const rowLorry = String(row.Lorry || '').trim();
-            
-            if (filterDate && rowDate !== filterDate) return false;
-            if (filterRoute !== 'ALL' && rowRoute !== filterRoute) return false;
-            if (filterDriver !== 'ALL' && rowDriver !== filterDriver) return false;
-            if (filterHelper !== 'ALL' && rowHelper !== filterHelper) return false;
-            if (filterLorry !== 'ALL' && rowLorry !== filterLorry) return false;
-            
-            return true;
-        });
+        if (filterDate && rowDate !== filterDate) return false;
+        if (filterRoute !== 'ALL' && rowRoute !== filterRoute) return false;
+        if (filterDriver !== 'ALL' && rowDriver !== filterDriver) return false;
+        if (filterHelper !== 'ALL' && rowHelper !== filterHelper) return false;
+        if (filterLorry !== 'ALL' && rowLorry !== filterLorry) return false;
         
-        const tbody = document.getElementById('schedSumTableBody');
-        if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-slate-400">No dispatches match your filter criteria.</td></tr>`;
-            return;
-        }
+        return true;
+    });
+    
+    const tbody = document.getElementById('schedSumTableBody');
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-slate-400">No dispatches match your filter criteria.</td></tr>`;
+        return;
+    }
+    
+    tbody.innerHTML = filtered.map(r => {
+        const totalVal = getSchedulePlanTotalValue(r);
+        const formattedVal = totalVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         
-        tbody.innerHTML = filtered.map(r => `
+        return `
             <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition">
                 <td class="py-3 px-3 font-bold text-slate-900 dark:text-white">${r.No || '-'}</td>
                 <td class="py-3 px-3 text-slate-600 dark:text-slate-300">${formatCustomDateTime(r.Date)}</td>
@@ -5656,10 +5681,14 @@ function resetAttendanceFilters() {
                 <td class="py-3 px-3 font-mono">${formatCustomTime(r['Start Time'] || '-')}</td>
                 <td class="py-3 px-3 font-mono">${formatCustomTime(r['End Time'] || '-')}</td>
                 <td class="py-3 px-3 font-mono">${r['GSM KM'] || '-'}</td>
+                <td class="py-3 px-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">${formattedVal}</td>
                 <td class="py-3 px-3 text-slate-500">${r['Special Note'] || '-'}</td>
+                
             </tr>
-        `).join('');
-    }
+        `;
+    }).join('');
+}
+
 
     async function reloadTotalPlanSummary() {
         const container = document.getElementById('totalPlanSummaryResultsContainer');
