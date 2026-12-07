@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Warehouse - Management Portal</title>
-    <!-- Tailwind CSS sesdfsd-->
+    <!-- Tailwind CSS sesdfgfsd-->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -184,7 +184,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.7222   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.6   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -2056,9 +2056,7 @@ let CALENDAR_DATES = [];
         checkExistingSession();
         fetchAllData();
         initScheduleDateDefaults();
-        const userLevel = String(loggedInUser?.user_level || "").trim().toLowerCase();
-const canViewAllUsers = Array.isArray(access1) && access1.includes(userLevel);
-initLiveDeviceMap(canViewAllUsers);
+        
         // Initialize mobile phone back button support
         history.replaceState({ tab: 'dashboard' }, document.title, window.location.href);
     });
@@ -2141,746 +2139,202 @@ window.addEventListener('popstate', (event) => {
         }
     }
 
-async function logUserSession(user) {
-    const exactDeviceName = await getExactDeviceName(); // <-- Replaces old Mobile/Desktop check
-    const uniqueDevId = getUniqueDeviceId();
-    currentSessionActivityId = uniqueDevId;
-    localStorage.setItem('warehouse_current_activity_id', uniqueDevId);
-    
-    const initialApproval = (user.user_level === 'Admin' || user.user_level === 'Executive') ? 'Approved' : 'Pending';
-    
-    const activityRecord = {
-        id: uniqueDevId,
-        username: user.user_name,
-        userLevel: user.user_level || 'User',
-        device: `${exactDeviceName} [${uniqueDevId.substring(4, 10)}]`,
-        time: new Date().toISOString().replace('T', ' ').substring(0, 19),
-        status: 'Active',
-        approvalStatus: initialApproval
-    };
-    
-    try {
-        const response = await fetch(API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({ action: 'logLoginActivity', data: activityRecord })
-        });
-        const resJson = await response.json();
-        if (resJson.approvalStatus) {
-            handleApprovalStateUI(resJson.approvalStatus);
-        }
-        startDeviceApprovalPolling();
-        startDeviceGpsTracking();
-    } catch (e) {
-        console.warn("Failed to log activity", e);
-    }
-}
-
-async function getExactDeviceName() {
-    const ua = navigator.userAgent || "";
-    let os = "Unknown OS";
-    let browser = "Browser";
-    let model = "";
-    
-    // 1. Detect Browser
-    if (ua.includes("Edg/")) browser = "Edge";
-    else if (ua.includes("Chrome/") && !ua.includes("Edg/")) browser = "Chrome";
-    else if (ua.includes("Safari/") && !ua.includes("Chrome/")) browser = "Safari";
-    else if (ua.includes("Firefox/")) browser = "Firefox";
-    
-    // 2. Modern Chromium API (Gets exact Android model code like SM-A166P, Pixel 8, etc.)
-    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+    async function logUserSession(user) {
+        const deviceModel = navigator.userAgent.includes('Mobile') ? (navigator.userAgent.includes('Samsung') ? 'Samsung Mobile' : 'Mobile Device') : 'Desktop / PC';
+        const uniqueDevId = getUniqueDeviceId();
+        currentSessionActivityId = uniqueDevId;
+        localStorage.setItem('warehouse_current_activity_id', uniqueDevId);
+        
+        const initialApproval = (user.user_level === 'Admin' || user.user_level === 'Executive') ? 'Approved' : 'Pending';
+        
+        const activityRecord = {
+            id: uniqueDevId,
+            username: user.user_name || user.username,
+            userLevel: user.user_level || 'User',
+            device: `${deviceModel} [${uniqueDevId.substring(4, 10)}]`,
+            time: new Date().toISOString().replace('T', ' ').substring(0, 19),
+            status: 'Active',
+            approvalStatus: initialApproval
+        };
+        
         try {
-            const hints = await navigator.userAgentData.getHighEntropyValues([
-                "model",
-                "platform",
-                "platformVersion"
-            ]);
-            if (hints.platform) {
-                os = hints.platform;
-                if (hints.platformVersion) {
-                    const majorVer = hints.platformVersion.split('.')[0];
-                    if (hints.platform === "Windows") {
-                        os = parseInt(majorVer) >= 13 ? "Windows 11" : "Windows 10";
-                    } else if (majorVer !== "0") {
-                        os += ` ${majorVer}`;
-                    }
-                }
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify({ action: 'logLoginActivity', data: activityRecord })
+            });
+            const resJson = await response.json();
+            if (resJson.approvalStatus) {
+                handleApprovalStateUI(resJson.approvalStatus);
             }
-            if (hints.model) {
-                model = hints.model.trim(); // e.g., "SM-A166P"
+            startDeviceApprovalPolling();
+            startDeviceGpsTracking();
+            
+        } catch (e) {
+            console.warn("Failed to log activity", e);
+        }
+    }
+
+    function startDeviceApprovalPolling() {
+        if (deviceApprovalCheckInterval) clearInterval(deviceApprovalCheckInterval);
+        
+        deviceApprovalCheckInterval = setInterval(async () => {
+            if (!loggedInUser || !currentSessionActivityId) return;
+            await checkApprovalStatusSilently();
+        }, 3000);
+        
+        window.addEventListener('focus', () => {
+            if (loggedInUser && currentSessionActivityId) {
+                checkApprovalStatusSilently();
+            }
+        });
+        
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && loggedInUser && currentSessionActivityId) {
+                checkApprovalStatusSilently();
+            }
+        });
+    }
+
+    async function checkApprovalStatusSilently() {
+        if (!loggedInUser) return;
+        try {
+            const response = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, {
+                cache: 'no-store'
+            });
+            const data = await response.json();
+            
+            if (data.status === "success" && data.loginActivity) {
+                loginActivityRecords = data.loginActivity;
+                
+                const currentDevId = String(currentSessionActivityId || getUniqueDeviceId()).trim();
+                const currentUname = String(loggedInUser.user_name || loggedInUser.username || '').trim().toLowerCase();
+                
+                const myRecord = loginActivityRecords.find(a => {
+                    const recId = String(a.id || a.ID || a.Id || a['ID'] || '').trim();
+                    const recUname = String(a.username || a.active_user_name || a.activeUserName || a['Username'] || '').trim().toLowerCase();
+                    return recId === currentDevId || (currentUname && recUname === currentUname);
+                });
+                
+                if (myRecord) {
+                    const approvalStatus = String(
+                        myRecord.approval_status ||
+                        myRecord.approvalStatus ||
+                        myRecord['Approval Status'] ||
+                        myRecord['approvalStatus'] ||
+                        'Approved'
+                    ).trim();
+                    
+                    handleApprovalStateUI(approvalStatus);
+                }
             }
         } catch (e) {
-            console.warn("High entropy hints blocked:", e);
-        }
-    }
-    
-    // 3. Fallback User-Agent Parsing (For Safari, iOS, Firefox, or older browsers)
-    if (!model) {
-        if (/iPhone/.test(ua)) {
-            const match = ua.match(/OS (\d+[_\d]*)/);
-            const iosVer = match ? match[1].replace(/_/g, '.') : '';
-            model = `Apple iPhone${iosVer ? ' (iOS ' + iosVer + ')' : ''}`;
-        } else if (/iPad/.test(ua)) {
-            model = "Apple iPad";
-        } else if (/Android/.test(ua)) {
-            // Extracts device build string from UA, e.g., "SM-A166P" or "Redmi Note 12"
-            const androidMatch = ua.match(/Android\s+([0-9.]+);\s*([^;)]+)/);
-            if (androidMatch) {
-                os = `Android ${androidMatch[1]}`;
-                const rawModel = androidMatch[2].replace(/Build\/.*$/, '').trim();
-                if (rawModel && rawModel !== "K") {
-                    model = rawModel;
-                }
-            }
-        } else if (/Windows NT 10\.0/.test(ua)) {
-            os = "Windows 10/11";
-        } else if (/Mac OS X/.test(ua)) {
-            os = "macOS";
-        } else if (/Linux/.test(ua)) {
-            os = "Linux";
-        }
-    }
-    
-    // 4. Format final clean device name
-    if (model) {
-        return `${model} (${os} - ${browser})`;
-    }
-    return `${os} PC (${browser})`;
-}
-
-
-
-    function normalizeId(val) {
-    return String(val ?? '').trim().toLowerCase();
-}
-
-function getRecordIdentifiers(record) {
-    const ids = [
-        record.id,
-        record.ID,
-        record.Id,
-        record['ID'],
-        record.activity_id,
-        record.activityId,
-        record.session_id,
-        record.sessionId,
-        record.device_id,
-        record.deviceId,
-        record['Device ID'],
-        record.device
-    ].map(normalizeId).filter(Boolean);
-    return new Set(ids);
-}
-
-function findExactDeviceRecord(records, user) {
-    if (!Array.isArray(records) || !user) return null;
-
-    const currentUname = normalizeId(user.user_name || user.username || '');
-    const candidateIds = [
-        currentSessionActivityId,
-        localStorage.getItem('warehouse_current_activity_id'),
-        localStorage.getItem('warehouse_device_uid'),
-        typeof getUniqueDeviceId === 'function' ? getUniqueDeviceId() : ''
-    ].map(normalizeId).filter(Boolean);
-
-    // 1. Strict match: record contains one of this device's exact IDs (+ username check when present)
-    for (const id of candidateIds) {
-        const matches = records.filter(rec => {
-            const recIds = getRecordIdentifiers(rec);
-            if (!recIds.has(id)) return false;
-            const recUname = normalizeId(
-                rec.username || rec.active_user_name || rec.activeUserName || rec['Username'] || ''
-            );
-            return !currentUname || !recUname || recUname === currentUname;
-        });
-        if (matches.length > 0) {
-            return matches[matches.length - 1];
+            console.warn("Real-time sync check skipped", e);
         }
     }
 
-    // 2. If device/session IDs exist on this client but matched NO row, return null
-    // so this device never accidentally inherits another device's status.
-    if (candidateIds.length > 0) {
-        return null;
-    }
-
-    // 3. Only if no device/session ID exists at all, fall back to latest username row
-    if (currentUname) {
-        return [...records].reverse().find(rec => {
-            const recUname = normalizeId(
-                rec.username || rec.active_user_name || rec.activeUserName || rec['Username'] || ''
-            );
-            return recUname === currentUname;
-        }) || null;
-    }
-
-    return null;
-}
-            
-            
-            
-            
+    function handleApprovalStateUI(status) {
+        let banner = document.getElementById('approvalNoticeBanner');
         
-// ================= SECURITY & REVOCATION HARDENING =================
-const REVOCATION_CHECK_MS = 5000;
-const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours max session lifetime
-let securityEnforcerTimer = null;
-let isRevocationLockActive = false;
-
-function escapeHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-
-function computeSessionDigest(userObj, deviceId, issuedAt) {
-    const raw = `${String(userObj?.user_name || userObj?.username || '').toLowerCase()}|${String(userObj?.user_level || '').toLowerCase()}|${String(deviceId || '')}|${String(issuedAt || '')}`;
-    let hash = 2166136261;
-    for (let i = 0; i < raw.length; i++) {
-        hash ^= raw.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
-    }
-    return (hash >>> 0).toString(16);
-}
-
-function persistSecureSession(userObj) {
-    const deviceId = getUniqueDeviceId();
-    const sessionId = `${deviceId}::${Date.now()}::${Math.random().toString(36).slice(2, 8)}`;
-    const issuedAt = Date.now();
-    const envelope = {
-        user: userObj,
-        deviceId,
-        sessionId,
-        issuedAt,
-        sig: computeSessionDigest(userObj, deviceId, issuedAt)
-    };
-    currentSessionActivityId = sessionId;
-    localStorage.setItem('warehouse_user', JSON.stringify(userObj));
-    localStorage.setItem('warehouse_session_envelope', JSON.stringify(envelope));
-    localStorage.setItem('warehouse_current_activity_id', sessionId);
-}
-
-function verifyStoredSessionIntegrity() {
-    try {
-        const rawEnv = localStorage.getItem('warehouse_session_envelope');
-        const rawUser = localStorage.getItem('warehouse_user');
-        if (!rawEnv || !rawUser) return false;
-
-        const env = JSON.parse(rawEnv);
-        const parsedUser = JSON.parse(rawUser);
-        if (!env || !env.user || !env.issuedAt || !env.sig) return false;
-
-        if (Date.now() - Number(env.issuedAt) > SESSION_TTL_MS) {
-            return false;
-        }
-
-        const expectedSig = computeSessionDigest(env.user, env.deviceId, env.issuedAt);
-        if (env.sig !== expectedSig) return false;
-
-        const u1 = String(env.user.user_name || env.user.username || '').toLowerCase();
-        const u2 = String(parsedUser.user_name || parsedUser.username || '').toLowerCase();
-        const l1 = String(env.user.user_level || '').toLowerCase();
-        const l2 = String(parsedUser.user_level || '').toLowerCase();
-        if (!u1 || u1 !== u2 || l1 !== l2) return false;
-
-        currentSessionActivityId = env.sessionId;
-        return true;
-    } catch (_) {
-        return false;
-    }
-}
-
-function hardRevokeAndLock(message = "Access Revoked: Your session has been terminated by an administrator.") {
-    if (isRevocationLockActive) return;
-    isRevocationLockActive = true;
-
-    if (securityEnforcerTimer) {
-        clearInterval(securityEnforcerTimer);
-        securityEnforcerTimer = null;
-    }
-    if (typeof deviceApprovalCheckInterval !== 'undefined' && deviceApprovalCheckInterval) {
-        clearInterval(deviceApprovalCheckInterval);
-        deviceApprovalCheckInterval = null;
-    }
-    if (typeof loginActivityInterval !== 'undefined' && loginActivityInterval) {
-        clearInterval(loginActivityInterval);
-        loginActivityInterval = null;
-    }
-    if (typeof liveMapPollTimer !== 'undefined' && liveMapPollTimer) {
-        clearInterval(liveMapPollTimer);
-        liveMapPollTimer = null;
-    }
-
-    localStorage.removeItem('warehouse_user');
-    localStorage.removeItem('warehouse_session_envelope');
-    localStorage.removeItem('warehouse_current_activity_id');
-    if (typeof PENDING_SINCE_STORAGE_KEY !== 'undefined') {
-        localStorage.removeItem(PENDING_SINCE_STORAGE_KEY);
-    }
-
-    loggedInUser = null;
-    userPermissions = [];
-    currentSessionActivityId = null;
-
-    if (typeof switchTabWithoutPush === 'function') {
-        switchTabWithoutPush('dashboard');
-    }
-
-    const overlay = document.getElementById('loginOverlay');
-    if (overlay) overlay.classList.remove('hidden');
-
-    const errDiv = document.getElementById('loginError');
-    if (errDiv) {
-        errDiv.textContent = message;
-        errDiv.classList.remove('hidden');
-    }
-
-    setTimeout(() => { isRevocationLockActive = false; }, 1000);
-}
-
-function isRecordRevokedForCurrentSession(records, user) {
-    if (!Array.isArray(records) || !user) return false;
-    const uname = String(user.user_name || user.username || '').trim().toLowerCase();
-    const devId = String(getUniqueDeviceId() || '').trim().toLowerCase();
-    const sessId = String(currentSessionActivityId || localStorage.getItem('warehouse_current_activity_id') || '').trim().toLowerCase();
-
-    for (let i = records.length - 1; i >= 0; i--) {
-        const r = records[i] || {};
-        const recUser = String(r.active_user_name || r.activeUserName || r.username || r['Username'] || '').trim().toLowerCase();
-        const recId = String(r.id || r.ID || r.activity_id || r.activityId || '').trim().toLowerCase();
-        const recDev = String(r.device || r.device_id || r.deviceId || '').trim().toLowerCase();
-        const status = String(r.approval_status || r.approvalStatus || r['Approval Status'] || '').trim().toLowerCase();
-
-        const sameUser = !uname || recUser === uname;
-        const sameDeviceOrSession =
-            (sessId && (recId === sessId || recDev.includes(sessId))) ||
-            (devId && (recId === devId || recDev.includes(devId.replace(/^dev-/, '').slice(0, 6))));
-
-        if (sameUser && sameDeviceOrSession) {
-            return status === 'revoked';
-        }
-    }
-
-    // Also check if user-level revocation exists on the latest record for this user when no device ID matched
-    if (!devId && !sessId && uname) {
-        const latestUserRec = [...records].reverse().find(r =>
-            String(r.active_user_name || r.activeUserName || r.username || r['Username'] || '').trim().toLowerCase() === uname
-        );
-        if (latestUserRec) {
-            const st = String(latestUserRec.approval_status || latestUserRec.approvalStatus || latestUserRec['Approval Status'] || '').trim().toLowerCase();
-            if (st === 'revoked') return true;
-        }
-    }
-
-    return false;
-}
-
-async function enforceLiveRevocationCheck() {
-    if (!loggedInUser) return;
-
-    if (!verifyStoredSessionIntegrity()) {
-        hardRevokeAndLock("Session expired or tampered. Please log in again.");
-        return;
-    }
-
-    try {
-        const res = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, { cache: 'no-store' });
-        const data = await res.json();
-        if (data && data.status === 'success' && Array.isArray(data.loginActivity)) {
-            loginActivityRecords = data.loginActivity;
-            if (isRecordRevokedForCurrentSession(loginActivityRecords, loggedInUser)) {
-                hardRevokeAndLock("Access Revoked: Your account or device access has been revoked.");
+        if (status === 'Revoked') {
+            if (deviceApprovalCheckInterval) {
+                clearInterval(deviceApprovalCheckInterval);
+                deviceApprovalCheckInterval = null;
             }
-        }
-    } catch (_) {
-        // Keep current session if transient network issue occurs; next tick will re-verify
-    }
-}
-
-function startSecurityEnforcer() {
-    if (securityEnforcerTimer) clearInterval(securityEnforcerTimer);
-    enforceLiveRevocationCheck();
-    securityEnforcerTimer = setInterval(enforceLiveRevocationCheck, REVOCATION_CHECK_MS);
-}
-
-
-
-
-            
-            
-            
-            
-            
-            
-            
-   const APPROVAL_POLL_INTERVAL_MS = 5000; // Check every 5 seconds
-const PENDING_AUTO_LOGOUT_MS = 60 * 60 * 1000; // 60 minutes in milliseconds
-const PENDING_SINCE_STORAGE_KEY = 'warehouse_pending_since_ms';
-
-let approvalPollTimer = null;
-let isCheckingApproval = false;
-
-async function pollApprovalStatusSafe() {
-    if (isCheckingApproval) return;
-    isCheckingApproval = true;
-    
-    try {
-        await checkApprovalStatusSilently();
-    } catch (err) {
-        console.error('Approval poll failed:', err);
-    } finally {
-        isCheckingApproval = false;
-    }
-}
-
-function startApprovalPolling() {
-    if (approvalPollTimer !== null) {
-        clearInterval(approvalPollTimer);
-    }
-    
-    // Run immediately on start/login, then every 5 seconds
-    pollApprovalStatusSafe();
-    approvalPollTimer = setInterval(pollApprovalStatusSafe, 5000);
-}
-
-function stopApprovalPolling() {
-    if (approvalPollTimer !== null) {
-        clearInterval(approvalPollTimer);
-        approvalPollTimer = null;
-    }
-    isCheckingApproval = false;
-}
-
-// Re-check right away when the user returns to the tab
-document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && approvalPollTimer !== null) {
-        pollApprovalStatusSafe();
-    }
-});
-
-
-function forceLogout(reasonMessage = "") {
-    if (deviceApprovalCheckInterval) {
-        clearInterval(deviceApprovalCheckInterval);
-        deviceApprovalCheckInterval = null;
-    }
-    if (loginActivityInterval) {
-        clearInterval(loginActivityInterval);
-        loginActivityInterval = null;
-    }
-    if (gpsWatchId !== null && navigator.geolocation) {
-        navigator.geolocation.clearWatch(gpsWatchId);
-        gpsWatchId = null;
-    }
-
-    localStorage.removeItem('warehouse_user');
-    localStorage.removeItem('warehouse_current_activity_id');
-    localStorage.removeItem(PENDING_SINCE_STORAGE_KEY);
-    currentSessionActivityId = null;
-    loggedInUser = null;
-    userPermissions = [];
-
-    const banner = document.getElementById('approvalNoticeBanner');
-    if (banner) banner.remove();
-
-    const passInp = document.getElementById('loginPass');
-    if (passInp) passInp.value = '';
-
-    const errDiv = document.getElementById('loginError');
-    if (errDiv) {
-        if (reasonMessage) {
-            errDiv.textContent = reasonMessage;
-            errDiv.classList.remove('hidden');
-        } else {
-            errDiv.classList.add('hidden');
-        }
-    }
-
-    document.getElementById('loginOverlay')?.classList.remove('hidden');
-    if (typeof switchTabWithoutPush === 'function') {
-        switchTabWithoutPush('dashboard');
-    }
-}
-
-function getPendingStartTime() {
-    const raw = localStorage.getItem(PENDING_SINCE_STORAGE_KEY);
-    const parsed = raw ? Number(raw) : NaN;
-    if (Number.isFinite(parsed) && parsed > 0) {
-        return parsed;
-    }
-    const now = Date.now();
-    localStorage.setItem(PENDING_SINCE_STORAGE_KEY, String(now));
-    return now;
-}
-
-function clearPendingStartTime() {
-    localStorage.removeItem(PENDING_SINCE_STORAGE_KEY);
-}
-
-function startDeviceApprovalPolling() {
-    if (deviceApprovalCheckInterval) {
-        clearInterval(deviceApprovalCheckInterval);
-    }
-
-    deviceApprovalCheckInterval = setInterval(async () => {
-        if (!loggedInUser) return;
-        await checkApprovalStatusSilently();
-    }, APPROVAL_POLL_INTERVAL_MS);
-
-    if (!window.__approvalVisibilityBound) {
-        window.__approvalVisibilityBound = true;
-
-        window.addEventListener('focus', () => {
-            if (loggedInUser) {
-                checkApprovalStatusSilently();
+            if (loginActivityInterval) {
+                clearInterval(loginActivityInterval);
+                loginActivityInterval = null;
             }
-        });
-
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && loggedInUser) {
-                checkApprovalStatusSilently();
+            
+            localStorage.removeItem('warehouse_user');
+            localStorage.removeItem('warehouse_current_activity_id');
+            loggedInUser = null;
+            userPermissions = [];
+            
+            document.getElementById('loginOverlay').classList.remove('hidden');
+            const passInp = document.getElementById('loginPass');
+            if (passInp) passInp.value = '';
+            
+            const errDiv = document.getElementById('loginError');
+            if (errDiv) {
+                errDiv.textContent = "Access Denied: Your device access has been revoked by warehouse management.";
+                errDiv.classList.remove('hidden');
             }
-        });
-    }
-}
-
-function getRecordActivityId(record) {
-    return String(
-        record.id ||
-        record.ID ||
-        record.Id ||
-        record['ID'] ||
-        record.activity_id ||
-        record.activityId ||
-        record.session_id ||
-        record.sessionId ||
-        ''
-    ).trim();
-}
-
-function getRecordDeviceId(record) {
-    return String(
-
-        record['device'] ||
-        record.device ||
-        ''
-    ).trim();
-}
-
-async function checkApprovalStatusSilently() {
-    if (!loggedInUser) return;
-    
-    // Evaluate elapsed pending time on every 5s tick even if network hiccups
-    const currentStoredBanner = document.getElementById('approvalNoticeBanner');
-    if (currentStoredBanner && localStorage.getItem(PENDING_SINCE_STORAGE_KEY)) {
-        const pendingStart = getPendingStartTime();
-        if (Date.now() - pendingStart >= PENDING_AUTO_LOGOUT_MS) {
-            forceLogout("Session automatically logged out after 60 minutes in Pending approval status.");
             return;
         }
-    }
-    
-    try {
-        const response = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, {
-            cache: 'no-store'
-        });
-        const data = await response.json();
         
-        if (data.status === "success" && Array.isArray(data.loginActivity)) {
-            loginActivityRecords = data.loginActivity;
-            
-            const sessionActId = String(
-                currentSessionActivityId ||
-                localStorage.getItem('warehouse_current_activity_id') ||
-                ''
-            ).trim();
-            const localDevId = typeof getUniqueDeviceId === 'function' ?
-                String(getUniqueDeviceId()).trim() :
-                '';
-            const currentUname = String(
-                loggedInUser.user_name || loggedInUser.username || ''
-            ).trim().toLowerCase();
-            
-            // 1. Exact match by Session/Activity ID + Username
-            let myRecord = sessionActId ?
-                loginActivityRecords.find(a => {
-                    const recActId = getRecordActivityId(a);
-                    const recUname = String(
-                        a.username || a.active_user_name || a['Username'] || ''
-                    ).trim().toLowerCase();
-                    return recActId === sessionActId && (!currentUname || recUname === currentUname);
-                }) :
-                null;
-            
-            // 2. Fallback to exact Device ID + Username (latest matching row)
-            if (!myRecord && localDevId) {
-                myRecord = [...loginActivityRecords].reverse().find(a => {
-                    const recDevId = getRecordDeviceId(a) || getRecordActivityId(a);
-                    const recUname = String(
-                        a.username || a.active_user_name || a['Username'] || ''
-                    ).trim().toLowerCase();
-                    return recDevId === localDevId && (!currentUname || recUname === currentUname);
-                });
+        if (status === 'Pending') {
+            if (!banner) {
+                banner = document.createElement('div');
+                banner.id = 'approvalNoticeBanner';
+                banner.className = 'fixed top-0 inset-x-0 bg-amber-400 text-white text-xs sm:text-sm font-bold py-1.5 px-2 z-50 text-center shadow-lg flex items-center justify-center gap-2 animate-pulse';
+                document.body.prepend(banner);
             }
-            
-            // 3. Only fall back to username when neither a session ID nor a device ID matched
-            if (!myRecord && !sessionActId && !localDevId && currentUname) {
-                myRecord = [...loginActivityRecords].reverse().find(a => {
-                    const recUname = String(
-                        a.username || a.active_user_name || a['Username'] || ''
-                    ).trim().toLowerCase();
-                    return recUname === currentUname;
-                });
-            }
-            
-            if (myRecord) {
-                const approvalStatus = String(
-                    myRecord['Approval Status'] ||
-                    'Pending'
-                ).trim();
-                
-                handleApprovalStateUI(approvalStatus);
-            }
-        }
-    } catch (e) {
-        console.warn("Approval status polling check failed:", e);
-    }
-}
-
-function handleApprovalStateUI(status) {
-    const normalized = String(status || 'Pending').trim().toLowerCase();
-    let banner = document.getElementById('approvalNoticeBanner');
-
-    if (normalized === 'revoked') {
-        clearPendingStartTime();
-        forceLogout("Access Denied: Your login session has been revoked.");
-        return;
-    }
-
-    if (normalized === 'pending') {
-        const pendingStart = getPendingStartTime();
-        const elapsedMs = Date.now() - pendingStart;
-
-        if (elapsedMs >= PENDING_AUTO_LOGOUT_MS) {
-            forceLogout("Session automatically logged out after 60 minutes in Pending approval status.");
-            return;
-        }
-
-        const remainingMinutes = Math.max(1, Math.ceil((PENDING_AUTO_LOGOUT_MS - elapsedMs) / 60000));
-
-        if (!banner) {
-            banner = document.createElement('div');
-            banner.id = 'approvalNoticeBanner';
-            banner.className = 'fixed top-0 inset-x-0 bg-amber-500 text-slate-950 text-xs sm:text-sm font-bold py-1.5 px-3 z-50 text-center shadow-lg flex items-center justify-center gap-2';
-            document.body.prepend(banner);
-        }
-        banner.innerHTML = `
-            <i class="fa-solid fa-hourglass-half"></i>
-            <span>Approval Status: <strong>PENDING</strong> — Auto logout in ~${remainingMinutes} min if not approved.</span>
-        `;
-        return;
-    }
-
-    // Approved or other active status
-    clearPendingStartTime();
-    if (banner) banner.remove();
-}
-
-
-  async function handleLogin(e) {
-    e.preventDefault();
-    
-    const uInput = document.getElementById('loginUser').value.trim().toLowerCase();
-    const pInput = document.getElementById('loginPass').value.trim();
-    const errDiv = document.getElementById('loginError');
-    const loginBtn = document.getElementById('loginBtn');
-    
-    if (loginBtn.disabled) return;
-    
-    errDiv.classList.add('hidden');
-    setButtonLoading(loginBtn, true, "Log In");
-    showLoading(true, "Authenticating...");
-    
-    try {
-        await fetchAllData(true);
-        
-        const matchedUser = (loginRecords || []).find(item =>
-            String(item.user_name || item.username || "").trim().toLowerCase() === uInput &&
-            String(item.password || "").trim() === pInput
-        );
-        
-        if (matchedUser) {
-            const uniqueDevId = String(getUniqueDeviceId()).trim();
-            const sessionId = String(localStorage.getItem('warehouse_current_activity_id') || uniqueDevId).trim();
-            const candidateIds = new Set([uniqueDevId, sessionId].filter(Boolean));
-            
-            const existingRecord = [...(loginActivityRecords || [])].reverse().find(a => {
-                const recIds = [
-                    a.id,
-                    a.ID,
-                    a.Id,
-                    a.activity_id,
-                    a.activityId,
-                    a.device_id,
-                    a.deviceId
-                ].map(v => String(v || '').trim()).filter(Boolean);
-                
-                const recUname = String(
-                    a.username || a.active_user_name || a.activeUserName || ''
-                ).trim().toLowerCase();
-                
-                const matchesDevice = recIds.some(id => candidateIds.has(id));
-                const matchesUser = recUname === uInput;
-                return matchesDevice && matchesUser;
-            });
-            
-            if (existingRecord) {
-                const approvalStatus = String(
-                    existingRecord['Approval Status'] ||
-                    'Pending'
-                ).trim().toLowerCase();
-                
-                if (approvalStatus === 'revoked') {
-                    errDiv.textContent = "Access denied: This user and device combination has been revoked by warehouse management.";
-                    errDiv.classList.remove('hidden');
-                    return;
-                }
-            }
-            
-            const displayName = matchedUser.user_name || matchedUser.username || uInput;
-            const displayLevel = matchedUser.user_level || matchedUser.role || 'User';
-            
-            loggedInUser = matchedUser;
-            userPermissions = matchedUser.access ?
-                matchedUser.access.split(',').map(s => s.trim().toLowerCase()).filter(Boolean) :
-                [];
-            localStorage.setItem('warehouse_user', JSON.stringify(matchedUser));
-            
-            await logUserSession(matchedUser);
-            
-            document.getElementById('loginOverlay').classList.add('hidden');
-            document.getElementById('userGreeting').textContent = `${displayName} (${displayLevel})`;
-            document.getElementById('dashboardWelcomeTitle').textContent = `Welcome, ${displayName}!`;
-            errDiv.classList.add('hidden');
-            applyAccessControl();
+            banner.innerHTML = `
+                <i class="fa-solid fa-triangle-exclamation text-base"></i>
+                <span>Device Access Status: <strong>PENDING APPROVAL</strong></span>
+            `;
         } else {
-            errDiv.textContent = "Invalid username or password.";
-            errDiv.classList.remove('hidden');
+            if (banner) banner.remove();
         }
-    } catch (err) {
-        console.error("Login error:", err);
-        errDiv.textContent = "Connection error. Please check your network.";
-        errDiv.classList.remove('hidden');
-    } finally {
-        setButtonLoading(loginBtn, false, "Log In");
-        showLoading(false);
     }
-}
 
+    async function handleLogin(e) {
+        e.preventDefault();
+        const uInput = document.getElementById('loginUser').value.trim().toLowerCase();
+        const pInput = document.getElementById('loginPass').value.trim();
+        const errDiv = document.getElementById('loginError');
+        const loginBtn = document.getElementById('loginBtn');
+        
+        setButtonLoading(loginBtn, true, "Log In");
+        showLoading(true, "Authenticating...");
+        
+        try {
+            await fetchAllData(true);
+            
+            const matchedUser = loginRecords.find(item =>
+                String(item.user_name || item.username || "").trim().toLowerCase() === uInput &&
+                String(item.password || "").trim() === pInput
+            );
+            
+            if (matchedUser) {
+                const uniqueDevId = getUniqueDeviceId();
+                const existingRecord = loginActivityRecords.find(a => String(a.id || a.ID) === String(uniqueDevId));
+                
+                if (existingRecord) {
+                    const approvalStatus = existingRecord.approval_status || existingRecord.approvalStatus || 'Pending';
+                    if (approvalStatus === 'Revoked') {
+                        errDiv.textContent = "Access denied: This device has been revoked by warehouse management.";
+                        errDiv.classList.remove('hidden');
+                        setButtonLoading(loginBtn, false, "Log In");
+                        showLoading(false);
+                        return;
+                    }
+                }
+                
+                loggedInUser = matchedUser;
+                userPermissions = matchedUser.access ? matchedUser.access.split(',').map(s => s.trim().toLowerCase()) : [];
+                localStorage.setItem('warehouse_user', JSON.stringify(matchedUser));
+                
+                await logUserSession(matchedUser);
+                
+                document.getElementById('loginOverlay').classList.add('hidden');
+                document.getElementById('userGreeting').textContent = `${matchedUser.user_name} (${matchedUser.user_level})`;
+                document.getElementById('dashboardWelcomeTitle').textContent = `Welcome, ${matchedUser.user_name}!`;
+                errDiv.classList.add('hidden');
+                applyAccessControl();
+            } else {
+                errDiv.textContent = "Invalid username or password.";
+                errDiv.classList.remove('hidden');
+            }
+        } catch (err) {
+            errDiv.textContent = "Connection error. Please check your network.";
+            errDiv.classList.add('hidden');
+        } finally {
+            setButtonLoading(loginBtn, false, "Log In");
+            showLoading(false);
+        }
+    }
 
     function extractTimeInputVal(val) {
         if (!val) return '';
@@ -3006,7 +2460,6 @@ const sections = [
         document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'dashboard');
         
         if (tab === 'schedule') {
-            initLeaveRequestTab();
   const weekNo = document.getElementById('reportWeekNo')?.value || "43";
   document.getElementById('backToDashBtn')?.classList.toggle('hidden', tab === 'schedule');
 
@@ -3076,7 +2529,7 @@ const sections = [
         
         else if (tab === 'attendance') {
             loadAttendanceData();
-            initLeaveRequestTab();
+            
             const monthSelect = document.getElementById('attFilterMonth');
 if (monthSelect) {
     const currentMonthStr = String(new Date().getMonth() + 1).padStart(2, '0');
@@ -3093,14 +2546,14 @@ if (monthSelect) {
         }
 
 else if (tab === 'liveMap') {
-   // const userLevel = String(loggedInUser?.user_level || "").trim().toLowerCase();
-  //  const canViewAllUsers = Array.isArray(access1) && access1.includes(userLevel);
-  //  initLiveDeviceMap(canViewAllUsers);
-  //  document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'liveMap');
+    const userLevel = String(loggedInUser?.user_level || "").trim().toLowerCase();
+    const canViewAllUsers = Array.isArray(access1) && access1.includes(userLevel);
+    initLiveDeviceMap(canViewAllUsers);
+    document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'liveMap');
 }
 
 else if (tab === 'leaveRequest') {
-    //initLeaveRequestTab();
+    initLeaveRequestTab();
     document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'leaveRequest');
 }
 
@@ -4707,33 +4160,31 @@ function downloadCSVReport() {
         }
     }
 
- function onScheduleDateChange(dateVal) {
-    if (!dateVal) return;
-    var d = new Date(dateVal);
-    var weekNo = getISOWeekNumber(d);
-    
-    var day = d.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
-    var hours = d.getHours();
-    
-    // Example: shift on Sunday (day === 0), or adjust hours as needed
-    var isSundayShift = (day === 0);
-    
-    if (isSundayShift) {
-        weekNo += 1;
-        d.setDate(d.getDate() + 7);
+    function onScheduleDateChange(dateVal) {
+        if (!dateVal) return;
+        var d = new Date(dateVal);
+        var weekNo = getISOWeekNumber(d);
+        
+        var day = d.getDay(); 
+        var hours = d.getHours(); 
+        
+        var isMondayAfterNoon = (day === 6 && hours >= 06);
+        var isTuesdayBeforeNoon = (day === 7 && hours < 20);
+        
+        if (isMondayAfterNoon || isTuesdayBeforeNoon) {
+            weekNo += 1;
+            d.setDate(d.getDate() + 7);
+        }
+        
+        var range = getMondayAndSunday(d);
+        
+        document.getElementById('reportWeekNo').value = weekNo;
+        var mStr = range.monday.toISOString().split('T')[0].replace(/-/g, '/');
+        var sStr = range.sunday.toISOString().split('T')[0].replace(/-/g, '/');
+        document.getElementById('weekDateRangeLabel').innerHTML = `Week <strong>${weekNo}</strong> Range: <span class="text-purple-600 font-bold">${mStr} (Mon)</span> to <span class="text-purple-600 font-bold">${sStr} (Sun)</span>`;
+        
+        fetchDeliveryScheduleReport(weekNo);
     }
-    
-    var range = getMondayAndSunday(d);
-    
-    document.getElementById('reportWeekNo').value = weekNo;
-    var mStr = range.monday.toISOString().split('T')[0].replace(/-/g, '/');
-    var sStr = range.sunday.toISOString().split('T')[0].replace(/-/g, '/');
-    document.getElementById('weekDateRangeLabel').innerHTML =
-        `Week <strong>${weekNo}</strong> Range: <span class="text-purple-600 font-bold">${mStr} (Mon)</span> to <span class="text-purple-600 font-bold">${sStr} (Sun)</span>`;
-    
-    fetchDeliveryScheduleReport(weekNo);
-}
-
 
     function formatCustomDateTime(dateString) {
         if (!dateString) return "";
@@ -5965,23 +5416,27 @@ function setAttendanceTableLoading() {
     if (otEl) otEl.textContent = '0.00 hrs';
 }
 
-// Clean replacement for the duplicate resetAttendanceFilters + truncated end of applyScheduleSummaryFilters
 function resetAttendanceFilters() {
     document.getElementById('attFilterMonth').value = '';
     document.getElementById('attFilterEmployee').value = '';
     document.getElementById('attFilterStartDate').value = '';
     document.getElementById('attFilterEndDate').value = '';
+    
+    // Show spinner immediately in table body when Reset is clicked
     setAttendanceTableLoading();
     
     const monthSelect = document.getElementById('attFilterMonth');
     if (monthSelect) {
         const currentMonthStr = String(new Date().getMonth() + 1).padStart(2, '0');
         monthSelect.value = currentMonthStr;
-        onAttendanceMonthChange(currentMonthStr);
+        const year = new Date().getFullYear();
+        const lastDay = String(new Date(year, parseInt(currentMonthStr, 10), 0).getDate()).padStart(2, '0');
+        document.getElementById('attFilterStartDate').value = `${year}-${currentMonthStr}-01`;
+        document.getElementById('attFilterEndDate').value = `${year}-${currentMonthStr}-${lastDay}`;
     }
+    
     loadAttendanceData();
 }
-
 
    async function loadAttendanceData() {
     try {
@@ -7338,273 +6793,406 @@ async function deleteLeaveRecord(index, recordId) {
 }
 
 
-let liveDeviceMapInstance = null;
-let liveDeviceMarkersLayer = null;
-let liveDevicesCache = [];
-let liveMapPollTimer = null;
+let liveMapInstance = null;
+let liveMapMarkers = {};
+let latestPortalDevices = {};
+let liveMapRefreshInterval = null;
 let gpsWatchId = null;
 
-function onLiveMapTabShown() {
-    const userLevel = String(loggedInUser?.user_level || "").trim().toLowerCase();
-    const canViewAllUsers = Array.isArray(access1) && access1.includes(userLevel);
-    initLiveDeviceMap(canViewAllUsers);
+function startDeviceGpsTracking() {
+    if (!navigator.geolocation || !loggedInUser) return;
+    shareCurrentDeviceLocation(false);
 
-    setTimeout(() => {
-        if (liveDeviceMapInstance) {
-            liveDeviceMapInstance.invalidateSize();
-        }
-    }, 150);
-
-    refreshLiveDevicesMap(false);
-    if (!liveMapPollTimer) {
-        liveMapPollTimer = setInterval(() => {
-            const sec = document.getElementById('sectionLiveMap');
-            if (sec && !sec.classList.contains('hidden')) {
-                refreshLiveDevicesMap(false);
-            }
-        }, 5000);
-    }
+    if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => sendGpsCoordsToBackend(pos),
+        (err) => console.warn("GPS watch error:", err.message),
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+    );
 }
 
-function initLiveDeviceMap(canViewAllUsers = false) {
-    const mapEl = document.getElementById('liveDeviceMap');
-    if (!mapEl || typeof L === 'undefined') return;
-
-    if (!liveDeviceMapInstance) {
-        // Default center: Colombo, Sri Lanka
-        liveDeviceMapInstance = L.map('liveDeviceMap').setView([6.9271, 79.8612], 11);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(liveDeviceMapInstance);
-        liveDeviceMarkersLayer = L.layerGroup().addTo(liveDeviceMapInstance);
+function shareCurrentDeviceLocation(manualClick = false) {
+    if (!navigator.geolocation) {
+        if (manualClick) alert("Geolocation is not supported by this browser.");
+        return;
     }
-
-    liveDeviceMapInstance.canViewAllUsers = Boolean(canViewAllUsers);
-    setTimeout(() => liveDeviceMapInstance.invalidateSize(), 100);
-}
-
-function setGpsBadge(text, isError = false) {
     const badge = document.getElementById('liveGpsStatusBadge');
-    if (!badge) return;
-    badge.className = `px-3 py-2 rounded-xl text-xs font-bold border whitespace-nowrap flex items-center gap-1.5 ${
-        isError
-            ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400'
-            : 'bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-emerald-600 dark:text-emerald-400'
-    }`;
-    badge.innerHTML = `<span class="w-2 h-2 rounded-full ${isError ? 'bg-rose-500' : 'bg-emerald-500 animate-ping'}"></span> ${text}`;
+    if (badge && manualClick) badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-sky-500"></i> Locating...`;
+
+    navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+            await sendGpsCoordsToBackend(pos);
+            if (manualClick) refreshLiveDevicesMap();
+        },
+        (err) => {
+            if (badge) badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-500"></i> GPS Blocked`;
+            if (manualClick) alert("Please allow Location permission in your browser settings.");
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+    );
 }
 
-async function sendDeviceGpsPing(pos) {
+async function sendGpsCoordsToBackend(pos) {
     if (!loggedInUser) return;
-    const { latitude, longitude, speed } = pos.coords;
-    const devId = getUniqueDeviceId();
+    const uniqueDevId = getUniqueDeviceId();
+    const deviceModel = navigator.userAgent.includes('Mobile')
+        ? (navigator.userAgent.includes('Samsung') ? 'Samsung Mobile' : 'Mobile Device')
+        : 'Desktop / PC';
+    const speedKmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
+
     const payload = {
-        action: 'updateDeviceLocation',
-        data: {
-            id: devId,
-            deviceId: devId,
-            username: loggedInUser.user_name || loggedInUser.username || 'Unknown',
-            userLevel: loggedInUser.user_level || 'User',
-            lat: Number(latitude.toFixed(6)),
-            lng: Number(longitude.toFixed(6)),
-            speed: speed != null ? Number((speed * 3.6).toFixed(1)) : 0,
-            timestamp: new Date().toISOString()
-        }
+        id: uniqueDevId,
+        username: loggedInUser.user_name || loggedInUser.username || 'User',
+        userLevel: loggedInUser.user_level || 'User',
+        device: `${deviceModel} [${uniqueDevId.substring(4, 10)}]`,
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        speed: speedKmh,
+        updatedAt: new Date().toISOString()
     };
+
+    latestPortalDevices[uniqueDevId] = payload;
+    const badge = document.getElementById('liveGpsStatusBadge');
+    if (badge) badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> GPS Active (${payload.lat.toFixed(4)}, ${payload.lng.toFixed(4)})`;
 
     try {
         await fetch(API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({ action: 'updateDeviceLocation', data: payload })
         });
     } catch (e) {
-        console.warn('GPS ping failed:', e);
+        console.warn("Failed to sync GPS location:", e);
     }
 }
 
-function shareCurrentDeviceLocation(showAlert = false) {
-    if (!navigator.geolocation) {
-        setGpsBadge('GPS Unsupported', true);
-        if (showAlert) alert('Geolocation is not supported on this device/browser.');
-        return;
+
+// 2. UPDATE initLiveDeviceMap, refreshLiveDevicesMap, and renderLiveDeviceLogs in <script>
+let canViewAllLiveDevices = false;
+
+function isManagerOrExecutiveLogin() {
+    const level = String(loggedInUser?.user_level || loggedInUser?.role || "").trim().toLowerCase();
+    if (level.includes("manager") || level.includes("executive")) return true;
+    if (Array.isArray(window.access1)) {
+        return window.access1.map(x => String(x).trim().toLowerCase()).includes(level);
     }
-    setGpsBadge('Getting GPS...');
-    navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-            setGpsBadge(`GPS Active (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`);
-            await sendDeviceGpsPing(pos);
-            await refreshLiveDevicesMap(false);
-            if (showAlert) alert('Current GPS location updated.');
-        },
-        (err) => {
-            setGpsBadge(`GPS Denied: ${err.message}`, true);
-            if (showAlert) alert(`Could not get GPS location: ${err.message}`);
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
-    );
+    return false;
 }
 
-function startDeviceGpsTracking() {
-    if (!navigator.geolocation || gpsWatchId !== null) return;
-    shareCurrentDeviceLocation(false);
-    gpsWatchId = navigator.geolocation.watchPosition(
-        (pos) => {
-            setGpsBadge(`GPS Live (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`);
-            sendDeviceGpsPing(pos);
-        },
-        () => {},
-        { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 }
-    );
-}
-
-async function refreshLiveDevicesMap(showSpin = false) {
-    const icon = document.getElementById('refreshLiveMapIcon');
-    if (showSpin && icon) icon.classList.add('fa-spin');
-
-    try {
-        const res = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, { cache: 'no-store' });
-        const data = await res.json();
-        if (data.status === 'success' && Array.isArray(data.loginActivity)) {
-            loginActivityRecords = data.loginActivity;
-            liveDevicesCache = data.loginActivity;
-            renderLiveDeviceLogs();
-            renderLiveMapMarkers();
-            renderLiveCardTables();
+function initLiveDeviceMap(viewAll = isManagerOrExecutiveLogin()) {
+    canViewAllLiveDevices = Boolean(viewAll);
+    
+    if (!liveMapInstance) {
+        liveMapInstance = L.map("liveDeviceMap").setView([6.9271, 79.8612], 12);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap contributors"
+        }).addTo(liveMapInstance);
+    }
+    setTimeout(() => liveMapInstance.invalidateSize(), 200);
+    refreshLiveDevicesMap();
+    
+    if (liveMapRefreshInterval) clearInterval(liveMapRefreshInterval);
+    liveMapRefreshInterval = setInterval(() => {
+        const sec = document.getElementById('sectionLiveMap');
+        if (sec && !sec.classList.contains('hidden') && !document.hidden) {
+            refreshLiveDevicesMap();
         }
-    } catch (e) {
-        console.warn('Failed to refresh live devices:', e);
-    } finally {
-        if (icon) icon.classList.remove('fa-spin');
-    }
+    }, 3000);
 }
 
-function renderLiveDeviceLogs() {
-    const tbody = document.getElementById('liveDeviceLogBody');
-    if (!tbody) return;
-
-    const filterVal = (document.getElementById('liveDeviceFilterInput')?.value || '').trim().toLowerCase();
-    const userLevel = String(loggedInUser?.user_level || '').trim().toLowerCase();
-    const canViewAll = Array.isArray(access1) && access1.includes(userLevel);
-    const currentUser = String(loggedInUser?.user_name || loggedInUser?.username || '').trim().toLowerCase();
-
-    const rows = (liveDevicesCache || []).filter(item => {
-        const uname = String(item.active_user_name || item.activeUserName || item.username || '').trim();
-        if (!canViewAll && currentUser && uname.toLowerCase() !== currentUser) {
-            return false;
-        }
-        const devId = String(item.id || item.ID || item.deviceId || '').trim();
-        const status = String(item.approval_status || item.approvalStatus || 'Pending').trim();
-        const hay = `${uname} ${devId} ${item.device || ''} ${status}`.toLowerCase();
-        return !filterVal || hay.includes(filterVal);
-    });
-
-    if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">No matching device records found.</td></tr>`;
-        return;
-    }
-
-    tbody.innerHTML = rows.map(r => {
-        const uname = r.active_user_name || r.activeUserName || r.username || '-';
-        const devId = r.id || r.ID || r.deviceId || '-';
-        const devInfo = r.device || 'Device';
-        const lat = r.lat ?? r.latitude ?? '-';
-        const lng = r.lng ?? r.longitude ?? '-';
-        const speed = r.speed != null && r.speed !== '' ? `${r.speed} km/h` : '-';
-        const updated = r.time || r.timestamp || '-';
-        const approval = r.approval_status || r.approvalStatus || 'Pending';
-
-        const badgeClass = approval === 'Approved'
-            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-            : approval === 'Revoked'
-                ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
-                : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300';
-
-        return `
-            <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/50">
-                <td class="p-3 font-bold">${uname} <div class="text-[10px] font-mono text-slate-400">${devId}</div></td>
-                <td class="p-3 font-mono text-xs">${devInfo}</td>
-                <td class="p-3 font-mono">${lat}</td>
-                <td class="p-3 font-mono">${lng}</td>
-                <td class="p-3 font-mono">${speed}</td>
-                <td class="p-3 text-slate-500">${formatCustomTime(updated)}</td>
-                <td class="p-3"><span class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold ${badgeClass}">${approval}</span></td>
-            </tr>
-        `;
-    }).join('');
+function normalizeDeviceEntries(raw) {
+    if (!raw || typeof raw !== "object") return [];
+    return Object.entries(raw).map(([id, item]) => ({
+        id: String(id),
+        username: item.username || item.active_user_name || item.user_name || id,
+        userLevel: item.userLevel || item.level || "-",
+        device: item.device || item.device_info || "Portal Device",
+        lat: Number(item.lat ?? item.latitude ?? NaN),
+        lng: Number(item.lng ?? item.longitude ?? NaN),
+        speed: Number(item.speed ?? 0),
+        updatedAt: item.updatedAt || item.time || "",
+        approvalStatus: item.approvalStatus || item.approval_status || "Pending"
+    }));
 }
 
-function renderLiveMapMarkers() {
-    initLiveDeviceMap();
-    if (!liveDeviceMapInstance || !liveDeviceMarkersLayer) return;
-
-    liveDeviceMarkersLayer.clearLayers();
+function updateLiveMapMarkers(devicesList) {
+    if (!liveMapInstance) return;
     const bounds = [];
 
-    (liveDevicesCache || []).forEach(item => {
-        const lat = parseFloat(item.lat ?? item.latitude);
-        const lng = parseFloat(item.lng ?? item.longitude);
-        if (Number.isFinite(lat) && Number.isFinite(lng)) {
-            const uname = item.active_user_name || item.activeUserName || item.username || 'User';
-            const dev = item.device || item.id || 'Device';
-            const marker = L.marker([lat, lng])
-                .bindPopup(`<strong>${uname}</strong><br/>${dev}<br/><small>${lat.toFixed(5)}, ${lng.toFixed(5)}</small>`);
-            marker.addTo(liveDeviceMarkersLayer);
-            bounds.push([lat, lng]);
+    devicesList.forEach((dev) => {
+        bounds.push([dev.lat, dev.lng]);
+        const popupText = `<b>${dev.username}</b><br>${dev.device}<br>Speed: ${dev.speed} km/h<br>${dev.updatedAt ? new Date(dev.updatedAt).toLocaleString() : ''}`;
+        if (!liveMapMarkers[dev.id]) {
+            liveMapMarkers[dev.id] = L.marker([dev.lat, dev.lng]).addTo(liveMapInstance).bindPopup(popupText);
+        } else {
+            liveMapMarkers[dev.id].setLatLng([dev.lat, dev.lng]).setPopupContent(popupText);
         }
     });
 
     if (bounds.length > 0) {
-        liveDeviceMapInstance.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+        liveMapInstance.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
     }
-    liveDeviceMapInstance.invalidateSize();
 }
 
-function renderLiveCardTables() {
-    const actTarget = document.getElementById('liveCardLoginActivityContainer');
-    const accTarget = document.getElementById('liveCardUserAccessContainer');
-    const modalAct = document.getElementById('loginActivityTableContainer');
-    const modalAcc = document.getElementById('userAccessTableContainer');
-
-    renderLoginActivityTables();
-    if (actTarget && modalAct) actTarget.innerHTML = modalAct.innerHTML;
-    if (accTarget && modalAcc) accTarget.innerHTML = modalAcc.innerHTML;
+function getVisibleDeviceEntries() {
+    const allEntries = normalizeDeviceEntries(latestPortalDevices);
+    if (isManagerOrExecutiveLogin()) {
+        return allEntries;
+    }
+    const currentDevId = String(getUniqueDeviceId()).trim();
+    const currentUser = String(loggedInUser?.user_name || loggedInUser?.username || "").trim().toLowerCase();
+    return allEntries.filter(d =>
+        String(d.id).trim() === currentDevId ||
+        (currentUser && String(d.username).trim().toLowerCase() === currentUser)
+    );
 }
 
-function exportLiveDevicesCSV() {
-    if (!liveDevicesCache || liveDevicesCache.length === 0) {
-        alert('No device log data to export.');
+function renderLiveDeviceLogs() {
+    const query = (document.getElementById("liveDeviceFilterInput")?.value || "").trim().toLowerCase();
+    const tbody = document.getElementById("liveDeviceLogBody");
+    if (!tbody) return;
+    
+    const canApprove = isManagerOrExecutiveLogin();
+    const list = getVisibleDeviceEntries()
+        .filter((d) => !query || `${d.id} ${d.username} ${d.device} ${d.approvalStatus}`.toLowerCase().includes(query))
+        .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    
+    if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">No portal devices found.</td></tr>`;
         return;
     }
-    const headers = ['ID', 'Username', 'Role', 'Device', 'Latitude', 'Longitude', 'Speed', 'Time', 'Approval Status'];
-    const csvRows = [headers.join(',')];
-    liveDevicesCache.forEach(r => {
-        const row = [
-            r.id || r.ID || '',
-            r.active_user_name || r.activeUserName || r.username || '',
-            r.level || r.userLevel || '',
-            r.device || '',
-            r.lat ?? r.latitude ?? '',
-            r.lng ?? r.longitude ?? '',
-            r.speed ?? '',
-            r.time || r.timestamp || '',
-            r.approval_status || r.approvalStatus || 'Pending'
-        ].map(v => `"${String(v).replace(/"/g, '""')}"`);
-        csvRows.push(row.join(','));
-    });
-
-    const blob = new Blob([csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Portal_Live_Devices_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    
+    tbody.innerHTML = list.map((d) => {
+        const hasCoords = Number.isFinite(d.lat) && Number.isFinite(d.lng) && d.lat !== 0 && d.lng !== 0;
+        const clickAttr = hasCoords ? `onclick="focusLiveDevice('${d.id}', ${d.lat}, ${d.lng})"` : "";
+        const status = d.approvalStatus || "Pending";
+        
+        const selectBg = status === 'Approved' ?
+            'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' :
+            (status === 'Revoked' ?
+                'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30' :
+                'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30');
+        
+        const approvalCell = canApprove ?
+            `<select onclick="event.stopPropagation()" onchange="updateDeviceApprovalFromMap('${d.id}', this.value)" class="px-2.5 py-1 rounded-1xl text-xs font-extrabold border ${selectBg}">
+                    <option value="Pending" ${status === 'Pending' ? 'selected' : ''}>Pending</option>
+                    <option value="Approved" ${status === 'Approved' ? 'selected' : ''}>Approved</option>
+                    <option value="Revoked" ${status === 'Revoked' ? 'selected' : ''}>Revoked</option>
+               </select>` :
+            `<span class="px-2.5 py-1 rounded-xl text-xs font-extrabold border ${selectBg}">${status}</span>`;
+        
+        return `
+            <tr ${clickAttr} class="hover:bg-slate-50 dark:hover:bg-slate-900 ${hasCoords ? "cursor-pointer" : ""} transition">
+                <td class="p-3 font-bold text-sky-600 dark:text-sky-400">
+                    <div>${d.username}</div>
+                    <div class="text-[10px] font-mono text-slate-400">${d.id}</div>
+                </td>
+                <td class="p-3 font-mono text-slate-600 dark:text-slate-300">${d.device}</td>
+                <td class="p-3 font-mono">${hasCoords ? d.lat.toFixed(5) : "No GPS"}</td>
+                <td class="p-3 font-mono">${hasCoords ? d.lng.toFixed(5) : "No GPS"}</td>
+                <td class="p-3 font-bold">${d.speed} km/h</td>
+                <td class="p-3 text-slate-500">${d.updatedAt ? new Date(d.updatedAt).toLocaleString() : "-"}</td>
+                <td class="p-3" onclick="event.stopPropagation()">${approvalCell}</td>
+            </tr>
+        `;
+    }).join("");
 }
 
+async function updateDeviceApprovalFromMap(activityId, newStatus) {
+    if (latestPortalDevices[activityId]) {
+        latestPortalDevices[activityId].approvalStatus = newStatus;
+    }
+    await updateDeviceApprovalStatus(activityId, newStatus);
+    await refreshLiveDevicesMap();
+}
+
+function renderEmbeddedLoginActivityCard() {
+    const actContainer = document.getElementById('liveCardLoginActivityContainer');
+    const accContainer = document.getElementById('liveCardUserAccessContainer');
+    if (!actContainer) return;
+    
+    const activities = Array.isArray(loginActivityRecords) ? loginActivityRecords : [];
+    actContainer.innerHTML = `
+        <table class="w-full text-xs text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase text-[10px] font-extrabold">
+                    <th class="p-2.5">Username</th>
+                    <th class="p-2.5">Role Level</th>
+                    <th class="p-2.5">Device</th>
+                    <th class="p-2.5">Login Time</th>
+                    <th class="p-2.5">Approval Status</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                ${activities.length === 0
+                    ? `<tr><td colspan="5" class="p-4 text-center text-slate-400">No login activity records found.</td></tr>`
+                    : activities.map((a, idx) => {
+                        const actId = a.id || a.ID || `row-${idx + 1}`;
+                        const uname = a.active_user_name || a.activeUserName || a.username || '-';
+                        const ulevel = a.level || a.userLevel || '-';
+                        const dev = a.device || 'Mobile Device';
+                        const time = a.time || '-';
+                        const status = a.approval_status || a.approvalStatus || 'Pending';
+                        const selectBg = status === 'Approved'
+                            ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+                            : (status === 'Revoked' ? 'bg-rose-500/10 text-rose-600 border-rose-500/30' : 'bg-amber-500/10 text-amber-600 border-amber-500/30');
+
+                        return `
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-950/40">
+                            <td class="p-2.5 font-bold">${uname}</td>
+                            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500 font-bold">${ulevel}</span></td>
+                            <td class="p-2.5 font-mono text-slate-600 dark:text-slate-300"><i class="fa-solid fa-mobile-screen text-emerald-500 mr-1"></i> ${dev}</td>
+                            <td class="p-2.5 text-slate-500">${formatCustomTime(time)}</td>
+                            <td class="p-2.5">
+                                <select onchange="updateDeviceApprovalFromMap('${actId}', this.value)" class="px-2.5 py-1 rounded-xl text-xs font-extrabold border ${selectBg}">
+                                    <option value="Pending" ${status === 'Pending' ? 'selected' : ''}>Pending</option>
+                                    <option value="Approved" ${status === 'Approved' ? 'selected' : ''}>Approved</option>
+                                    <option value="Revoked" ${status === 'Revoked' ? 'selected' : ''}>Revoked</option>
+                                </select>
+                            </td>
+                        </tr>`;
+                    }).join('')}
+            </tbody>
+        </table>`;
+    
+    if (accContainer && Array.isArray(loginRecords) && loginRecords.length > 0 && isManagerOrExecutiveLogin()) {
+        accContainer.innerHTML = `
+            <h5 class="font-bold text-[11px] uppercase tracking-wider text-slate-400 mb-2">User Access Modules</h5>
+            <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase text-[10px] font-extrabold">
+                        <th class="p-2.5">User</th>
+                        <th class="p-2.5">Level</th>
+                        <th class="p-2.5">Access Modules</th>
+                        <th class="p-2.5 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${loginRecords.map((u, idx) => {
+                        const userName = u.user_name || u.userName || u.username || '';
+                        const userLevel = u.user_level || u.userLevel || '-';
+                        const accessVal = u.access || u.Access || '';
+                        return `
+                        <tr class="border-b border-slate-100 dark:border-slate-800/60">
+                            <td class="p-2.5 font-bold">${userName}</td>
+                            <td class="p-2.5 font-semibold text-slate-500">${userLevel}</td>
+                            <td class="p-2.5">
+                                <input type="text" id="mapAccessInput_${idx}" value="${accessVal}" class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-mono text-xs">
+                            </td>
+                            <td class="p-2.5 text-right">
+                                <button onclick="saveUserAccessFromMap('${userName}', ${idx})" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-sm">Save</button>
+                            </td>
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>`;
+    }
+}
+
+async function saveUserAccessFromMap(userName, idx) {
+    const newAccess = document.getElementById(`mapAccessInput_${idx}`)?.value || '';
+    showLoading(true, "Saving User Access...");
+    try {
+        await postToApi("updateUserAccess", { username: userName, access: newAccess }, false);
+        await fetchAllData(true);
+        renderEmbeddedLoginActivityCard();
+    } catch (e) {
+        console.error("Failed to save user access", e);
+    } finally {
+        showLoading(false);
+    }
+}
+
+
+function focusLiveDevice(id, lat, lng) {
+    if (!liveMapInstance) return;
+    liveMapInstance.setView([lat, lng], 16);
+    if (liveMapMarkers[id]) liveMapMarkers[id].openPopup();
+}
+
+
+async function refreshLiveDevicesMap(isManual = false) {
+    const btn = document.getElementById("refreshLiveMapBtn");
+    const icon = document.getElementById("refreshLiveMapIcon");
+    
+    if (isManual) {
+        if (icon) icon.classList.add("fa-spin");
+        if (btn) btn.disabled = true;
+    }
+    
+    try {
+        const allowAll = isManagerOrExecutiveLogin();
+        const currentDevId = String(getUniqueDeviceId()).trim();
+        const currentUser = String(loggedInUser?.user_name || loggedInUser?.username || "").trim().toLowerCase();
+        
+        const ingestRecords = (records) => {
+            if (!Array.isArray(records)) return;
+            records.forEach((rec, idx) => {
+                const norm = {};
+                Object.keys(rec || {}).forEach(k => { norm[k.trim().toLowerCase()] = rec[k]; });
+                
+                const key = String(norm.id || norm.device_id || norm.deviceid || `dev-${idx}`).trim();
+                const recUser = String(norm.username || norm.active_user_name || norm.user_name || norm.user || "").trim();
+                const isOwnRecord = key === currentDevId || (currentUser && recUser.toLowerCase() === currentUser);
+                
+                if (allowAll || isOwnRecord) {
+                    const rawLat = norm.lat ?? norm.latitude ?? latestPortalDevices[key]?.lat;
+                    const rawLng = norm.lng ?? norm.longitude ?? latestPortalDevices[key]?.lng;
+                    const lat = (rawLat !== "" && rawLat !== null && rawLat !== undefined) ? Number(rawLat) : NaN;
+                    const lng = (rawLng !== "" && rawLng !== null && rawLng !== undefined) ? Number(rawLng) : NaN;
+                    
+                    latestPortalDevices[key] = {
+                        username: recUser || key,
+                        userLevel: norm.level || norm.userlevel || norm.user_level || "-",
+                        device: norm.device || norm.device_info || norm.browser || "Portal Device",
+                        lat: Number.isFinite(lat) ? lat : null,
+                        lng: Number.isFinite(lng) ? lng : null,
+                        speed: Number(norm.speed ?? 0),
+                        updatedAt: norm.updatedat || norm.time || norm.timestamp || norm.login_time || "",
+                        approvalStatus: norm.approval_status || norm['approval status'] || latestPortalDevices[key]?.approvalStatus || "Pending"
+                    };
+                }
+            });
+        };
+        
+        if (typeof loginActivityRecords !== "undefined" && Array.isArray(loginActivityRecords)) {
+            ingestRecords(loginActivityRecords);
+        }
+        
+        const res = await fetch(`${API_URL}?action=getLoginActivity&_t=${Date.now()}`, { cache: "no-store" });
+        const data = await res.json();
+        if (Array.isArray(data.loginActivity)) {
+            loginActivityRecords = data.loginActivity;
+        }
+        const records = data.deviceLocations || data.loginActivity || data.records || data.data || (Array.isArray(data) ? data : []);
+        ingestRecords(records);
+        
+        const list = getVisibleDeviceEntries();
+        updateLiveMapMarkers(list.filter(d => Number.isFinite(d.lat) && Number.isFinite(d.lng) && d.lat !== 0 && d.lng !== 0));
+        renderLiveDeviceLogs();
+        renderEmbeddedLoginActivityCard();
+    } catch (err) {
+        console.warn("Live map sync error:", err);
+    } finally {
+        if (isManual) {
+            if (icon) icon.classList.remove("fa-spin");
+            if (btn) btn.disabled = false;
+        }
+    }
+}
+
+
+
+function exportLiveDevicesCSV() {
+    const list = normalizeDeviceEntries(latestPortalDevices);
+    const header = "User_Device_ID,Username,Device_Info,Latitude,Longitude,Speed_kmh,Last_Update,Approval_Status\n";
+    const rows = list.map((d) => `"${d.id}","${d.username}","${d.device}",${d.lat ?? ''},${d.lng ?? ''},${d.speed},"${d.updatedAt}","${d.approvalStatus}"`).join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `portal_devices_live_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+}
 </script>
 
 </body>
