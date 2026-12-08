@@ -2060,6 +2060,10 @@ let CALENDAR_DATES = [];
         initScheduleDateDefaults();
         loadScheduleSummaryData();
         loadAttendanceData();
+        if (monthSelect) {
+    const currentMonthStr = String(new Date().getMonth() + 1).padStart(2, '0');
+    monthSelect.value = currentMonthStr;
+    onAttendanceMonthChange(currentMonthStr); }
         
         // Initialize mobile phone back button support
         history.replaceState({ tab: 'dashboard' }, document.title, window.location.href);
@@ -2535,11 +2539,11 @@ const sections = [
            // loadAttendanceData();
             
             const monthSelect = document.getElementById('attFilterMonth');
-if (monthSelect) {
+  if (monthSelect) {
     const currentMonthStr = String(new Date().getMonth() + 1).padStart(2, '0');
     monthSelect.value = currentMonthStr;
-    onAttendanceMonthChange(currentMonthStr);
-}
+    onAttendanceMonthChange(currentMonthStr); 
+  }
 
             document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'attendance');
         }
