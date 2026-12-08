@@ -9,7 +9,7 @@
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&dFisplay=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <!-- Html5-Qrcode Scanner Library -->
     <script src="https://unpkg.com/html5-qrcode"></script>
@@ -5680,9 +5680,9 @@ function applyScheduleSummaryFilters() {
                 <td class="py-3 px-3">${r.Driver || '-'}</td>
                 <td class="py-3 px-3">${r.Helper || '-'}</td>
                 <td class="py-3 px-3 font-mono font-bold">${r.Lorry || '-'}</td>
-                <td class="py-3 px-3 text-yellow-700 dark:text-yellow-400 ">${formatCustomTime(r['Start Time'] || '-')}</td>
-                <td class="py-3 px-3 text-rose-700 dark:text-rose-400 ">${formatCustomTime(r['End Time'] || '-')}</td>
-                <td class="py-3 px-3 font-mono">${r['GSM KM'] || '-'}</td>
+                <td class="py-3 px-3 text-yellow-700 dark:text-yellow-200 ">${formatCustomTime(r['Start Time'] || '-')}</td>
+                <td class="py-3 px-3 text-rose-700 dark:text-rose-300 ">${formatCustomTime(r['End Time'] || '-')}</td>
+                <td class="py-3 px-3 font-mono font-bold">${r['GSM KM'] ? `${r['GSM KM']}<span class="text-gray-400">.km</span>` : '-'}</td>
                 <td class="py-3 px-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">${formattedVal}</td>
                 <td class="py-3 px-3 text-slate-500">${r['Special Note'] || '-'}</td>
                 
