@@ -1458,7 +1458,7 @@
 
 <!-- ================= TAB: DELIVERY SCHEDULE SUMMARY ================= -->
 <div id="sectionDeliveryScheduleSummary" class="space-y-4 hidden">
-    <section class="glass-card dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-2 shadow-x4 space-y-2">
+    <section class="glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-gray-900 rounded-2xl p-2 shadow-x4 space-y-2">
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
                 <h4 class="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-1">
@@ -5678,8 +5678,8 @@ function applyScheduleSummaryFilters() {
                 <td class="py-3 px-3">${r.Driver || '-'}</td>
                 <td class="py-3 px-3">${r.Helper || '-'}</td>
                 <td class="py-3 px-3 font-mono font-bold">${r.Lorry || '-'}</td>
-                <td class="py-3 px-3 font-mono">${formatCustomTime(r['Start Time'] || '-')}</td>
-                <td class="py-3 px-3 font-mono">${formatCustomTime(r['End Time'] || '-')}</td>
+                <td class="py-3 px-3 text-yellow-700 dark:text-yellow-400 ">${formatCustomTime(r['Start Time'] || '-')}</td>
+                <td class="py-3 px-3 text-rose-700 dark:text-rose-400 ">${formatCustomTime(r['End Time'] || '-')}</td>
                 <td class="py-3 px-3 font-mono">${r['GSM KM'] || '-'}</td>
                 <td class="py-3 px-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">${formattedVal}</td>
                 <td class="py-3 px-3 text-slate-500">${r['Special Note'] || '-'}</td>
