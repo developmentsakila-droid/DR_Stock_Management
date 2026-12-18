@@ -177,6 +177,8 @@
 </header>
  
 <main class="max-w-7xl mx-auto px-4 pt-6">
+  
+
 
 <!-- ================= DASHBOARD HOME ================= -->
 <div id="sectionDashboard" class="space-y-4">
@@ -256,6 +258,8 @@
         </div>
 
      
+
+
 
         <div id="card-action-report" onclick="switchTab('actionReport')" class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
             <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl font-bold border border-indigo-500/20">
@@ -370,8 +374,21 @@
 </div>
 
 
+
+ <!-- NEW: Plan Performance & Summary Card -->
+ <div id="card-plan-performance" onclick="switchTab('planPerformance')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
+   <div class="w-18 h-12 rounded-2xl bg-[#123456] text-white flex items-center justify-center text-xl font-bold border border-indigo-500/20">
+     <i class="fa-solid fa-chart-column"></i>
+   </div>
+   <div class="space-y-1">
+     <h4 class="font-bold text-base text-slate-900 dark:text-white">Plan Performance & Summary</h4>
+     <p class="text-xs text-slate-500 dark:text-slate-400">All plans, routes, crew, invoices, unique locations & total hours.</p>
+   </div>
+ </div>
+ 
+
          <div id="card-delivery-schedule-summary" onclick="switchTab('deliveryScheduleSummary')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
-    <div class="w-18 h-12 rounded-2xl bg-[#123456] text-gray-600 dark:text-gray-400 flex items-center justify-center text-xl font-bold border border-gray-500/20  ">
+    <div class="w-18 h-12 rounded-2xl bg-gray-800 text-gray-600 dark:text-gray-400 flex items-center justify-center text-xl font-bold border border-gray-500/20  ">
         <i class="fa-solid text-gray-300 fa-calendar-check"></i>
     </div>
     <div class="space-y-1">
@@ -381,15 +398,8 @@
     </div>
 </div>
 
-        <div id="card-delivery-summary" onclick="switchTab('deliverySummary')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
-            <div class="w-18 h-12 rounded-2xl bg-gray-800 text-gray-600 dark:text-gray-400 flex items-center justify-center text-xl font-bold border border-gray-500/20 ">
-                <i class="fa-solid text-white fa-chart-line"></i>
-            </div>
-            <div class="space-y-1">
-                <h4 class="font-bold text-base text-slate-900 dark:text-white">Live Delivery Summary</h4>
-                <p class="text-xs text-slate-500 dark:text-slate-400"></p>
-            </div>
-        </div>
+       
+
       <div id="card-attendance" onclick="switchTab('attendance')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-4 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
          <div class="w-18 h-12 rounded-2xl bg-[#753500] text-gray-600 dark:text-gray-400 flex items-center justify-center text-xl font-bold border border-gray-500/20 ">
              <i class="fa-solid text-orange-100 fa-user-clock"></i>
@@ -720,6 +730,111 @@
         </form>
     </div>
 </div>
+
+
+  
+  <!-- ================= TAB: PLAN PERFORMANCE & SUMMARY ================= -->
+<div id="sectionPlanPerformance" class="space-y-4 hidden">
+    <section class="glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+                <h4 class="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-chart-column text-indigo-500"></i> Plan Performance & Summary
+                </h4>
+                <p class="text-xs text-slate-500 font-medium">
+                    Summary of all plans. Multi-day plans automatically sum In/Out hours from matching Attendance remarks.
+                </p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="reloadPlanPerformance()" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-right"></i> Reset & Reload
+                </button>
+                <button onclick="switchTab('dashboard')" class="px-3.5 py-2 bg-rose-400 dark:bg-rose-900 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Back
+                </button>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50/80 dark:bg-slate-950/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div>
+                <label class="block text-[11px] font-extrabold text-slate-400 uppercase mb-1">Search Plan No</label>
+                <input type="text" id="perfFilterPlanNo" oninput="applyPlanPerformanceFilters()" placeholder="e.g. 1024..." class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+            </div>
+            <div>
+                <label class="block text-[11px] font-extrabold text-slate-400 uppercase mb-1">Route</label>
+                <select id="perfFilterRoute" onchange="applyPlanPerformanceFilters()" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+                    <option value="ALL">All Routes</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-extrabold text-slate-400 uppercase mb-1">Driver</label>
+                <select id="perfFilterDriver" onchange="applyPlanPerformanceFilters()" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+                    <option value="ALL">All Drivers</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-extrabold text-slate-400 uppercase mb-1">Start Date</label>
+                <input type="date" id="perfFilterStartDate" onchange="applyPlanPerformanceFilters()" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs">
+            </div>
+            <div>
+                <label class="block text-[11px] font-extrabold text-slate-400 uppercase mb-1">End Date</label>
+                <input type="date" id="perfFilterEndDate" onchange="applyPlanPerformanceFilters()" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs">
+            </div>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="glass-card dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 rounded-2xl">
+                <span class="text-[10px] font-extrabold text-slate-400 uppercase">Total Plans</span>
+                <h3 class="text-xl font-black text-slate-900 dark:text-white" id="perfStatPlans">0</h3>
+            </div>
+            <div class="glass-card dark:bg-slate-900 border border-emerald-500/30 p-3 rounded-2xl">
+                <span class="text-[10px] font-extrabold text-emerald-600 uppercase">Total Invoices</span>
+                <h3 class="text-xl font-black text-emerald-600 dark:text-emerald-400" id="perfStatInvoices">0</h3>
+            </div>
+            <div class="glass-card dark:bg-slate-900 border border-blue-500/30 p-3 rounded-2xl">
+                <span class="text-[10px] font-extrabold text-blue-600 uppercase">Total Locations</span>
+                <h3 class="text-xl font-black text-blue-600 dark:text-blue-400" id="perfStatLocations">0</h3>
+            </div>
+            <div class="glass-card dark:bg-slate-900 border border-orange-500/30 p-3 rounded-2xl">
+                <span class="text-[10px] font-extrabold text-orange-600 uppercase">Total Hours</span>
+                <h3 class="text-xl font-black text-orange-600 dark:text-orange-400" id="perfStatHours">0.00 hrs</h3>
+            </div>
+        </div>
+
+        <!-- Results Table -->
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-extrabold uppercase text-[10px]">
+                        <th class="py-3 px-3">Plan No</th>
+                        <th class="py-3 px-3">Route</th>
+                        <th class="py-3 px-3">Driver</th>
+                        <th class="py-3 px-3">Helper</th>
+                        <th class="py-3 px-3">Lorry</th>
+                        <th class="py-3 px-3">Start Date</th>
+                        <th class="py-3 px-3">End Date</th>
+                        <th class="px-3 py-2 text-left uppercase whitespace-nowrap">Start Time</th>
+                        <th class="px-3 py-2 text-left uppercase whitespace-nowrap">End Time</th>
+                        <th class="py-3 px-2 text-right">Total Hours</th>
+                        <th class="py-3 px-2 text-center">No of Invoice</th>
+                        <th class="py-3 px-2 text-center">No of Locations</th>
+                        <th class="py-3 px-3 text-right whitespace-nowrap">GSM KM</th>
+                        <th class="py-3 px-3 text-right whitespace-nowrap">Total Value</th>
+                        
+<th class="py-3 px-3 text-left whitespace-nowrap">Special Note</th>
+                    </tr>
+                </thead>
+                <tbody id="planPerformanceTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+                    <tr><td colspan="10" class="text-center py-8 text-slate-400">Loading plan performance...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+
 
 
 
@@ -1088,7 +1203,7 @@
    
 </div>
 
-
+<!--
 <!-- ================= TAB: TOTAL PLAN SUMMARY ================= -->
 <div id="sectionTotalPlanSummary" class="space-y-4 hidden">
     <section class="glass-card dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
@@ -2046,7 +2161,7 @@
     let allAttendanceRecords = [];
     let lastDefectsReport = [];
     // Loaded from your Google Sheet "Calendar" tab (e.g., setCalendarSheetDates(data.calendar))
-let CALENDAR_DATES = [];
+    let CALENDAR_DATES = [];
     
     const access1 = ["executive", "manager"];
     const access_admin = ["executive", "manager", "admin"];
@@ -2060,6 +2175,9 @@ let CALENDAR_DATES = [];
         initScheduleDateDefaults();
         loadScheduleSummaryData();
         loadAttendanceData();
+        initPlanPerformance();
+        
+        
         if (monthSelect) {
     const currentMonthStr = String(new Date().getMonth() + 1).padStart(2, '0');
     monthSelect.value = currentMonthStr;
@@ -2078,7 +2196,7 @@ window.addEventListener('popstate', (event) => {
         return;
     }
     
-    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'customerForm', 'vehicleMaintenance', 'leaveRequest', 'liveMap'];
+    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'customerForm', 'vehicleMaintenance', 'leaveRequest', 'liveMap', 'planPerformance'];
     let currentActiveTab = 'dashboard';
     
     for (const s of activeSections) {
@@ -2400,6 +2518,7 @@ window.addEventListener('popstate', (event) => {
             { id: 'card-attendance', keyword: 'attendance sum' },
             { id: 'card-leave-request', keyword: 'leave request' },
             { id: 'card-live-map', keyword: 'login activity' },
+            { id: 'card-plan-performance', keyword: 'delivery plan' },
             { id: 'card-vehicle-maintenance', keyword: 'vehicle maintenance' }
         ];
 
@@ -2442,6 +2561,7 @@ window.addEventListener('popstate', (event) => {
                 'deliveryScheduleSummary': 'delivery schedule',
                 'totalPlanSummary': 'delivery plan',
                 'vehicleMaintenance': 'vehicle maintenance',
+                'planPerformance': 'delivery plan',
                 'liveMap': 'login activity & live map'
             };
             const requiredKeyword = moduleMap[tab];
@@ -2458,7 +2578,7 @@ const sections = [
     'dashboard', 'delivery', 'stock', 'vehicle', 'schedule',
     'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance',
     'deliveryScheduleSummary', 'totalPlanSummary', 'vehicleMaintenance',
-    'leaveRequest', 'liveMap'
+    'leaveRequest', 'liveMap', 'planPerformance'
 ];
 
         sections.forEach(s => {
@@ -2507,6 +2627,14 @@ const sections = [
         }
         
         
+        
+        
+        else if (tab === 'planPerformance') {
+ // initPlanPerformance();
+ // document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'planPerformance');
+}
+
+        
                 else if (tab === 'delivery') {
                 const userLevel = String(loggedInUser?.user_level || "").trim().toLowerCase();
         const isAuthorized = access1.includes(userLevel);
@@ -2547,6 +2675,9 @@ const sections = [
 
             document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'attendance');
         }
+        
+        
+        
         
         else if (tab === 'deliveryScheduleSummary') {
             // loadScheduleSummaryData();
@@ -3963,7 +4094,7 @@ function openReportModal() {
 function closeReportModal() {
     document.getElementById('reportModal').classList.add('hidden');
     
-    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'customerForm', 'vehicleMaintenance', 'leaveRequest', 'liveMap'];
+    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'customerForm', 'vehicleMaintenance', 'leaveRequest', 'liveMap', 'planPerformance'];
     
     let currentTab = 'dashboard';
     for (const s of activeSections) {
@@ -7228,6 +7359,317 @@ function exportLiveDevicesCSV() {
     link.download = `portal_devices_live_${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
 }
+
+
+
+
+
+// ================= PLAN PERFORMANCE & SUMMARY =================
+function parseTimeToDecimalHours(val) {
+  if (!val) return null;
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    return val.getHours() + (val.getMinutes() / 60);
+  }
+  const str = String(val).replace(/ *\([^)]*\)/g, '').trim();
+  if (!str || ['-', 'null', 'undefined', 'n/a'].includes(str.toLowerCase())) return null;
+  
+  if (str.includes('T') || str.includes('1899-') || /^\d{4}-\d{2}-\d{2}/.test(str)) {
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) return d.getHours() + (d.getMinutes() / 60);
+  }
+  const match = str.match(/(\d{1,2}):(\d{2})/);
+  if (match) {
+    return (parseInt(match[1], 10) || 0) + ((parseInt(match[2], 10) || 0) / 60);
+  }
+  return null;
+}
+
+function getDiffHours(inVal, outVal) {
+  const startH = parseTimeToDecimalHours(inVal);
+  let endH = parseTimeToDecimalHours(outVal);
+  if (startH === null || endH === null) return 0;
+  if (endH < startH) endH += 24; // Handle overnight shifts
+  return Math.max(0, endH - startH);
+}
+
+/**
+ * If Start Date and End Date are NOT the same:
+ *   Checks allAttendanceRecords where Remark contains the Plan No
+ *   and returns the sum of (Out - In) hours.
+ * Otherwise:
+ *   Returns (End Time - Start Time) from the schedule row.
+ */
+function calculatePlanTotalHours(planNo, startDateIso, endDateIso, startTime, endTime) {
+  const isMultiDay = startDateIso && endDateIso && startDateIso !== endDateIso;
+  
+  if (isMultiDay && Array.isArray(allAttendanceRecords) && allAttendanceRecords.length > 0) {
+    const escapedPlan = String(planNo).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // Word-boundary match so Plan "12" doesn't falsely match "120"
+    const planRegex = new RegExp(`(^|[^0-9])${escapedPlan}([^0-9]|$)`, 'i');
+    
+    let attSum = 0;
+    let matchedAny = false;
+    
+    allAttendanceRecords.forEach(att => {
+      const remark = String(att.Remark || att.remark || att['Remarks'] || '').trim();
+      if (remark && planRegex.test(remark)) {
+        const cin = att.in || att.In || att.checkIn || '';
+        const cout = att.out || att.Out || att.checkOut || '';
+        attSum += getDiffHours(cin, cout);
+        matchedAny = true;
+      }
+    });
+    
+    return {
+      hours: attSum,
+      source: matchedAny ? 'attendance' : 'no-match'
+    };
+  }
+  
+  return {
+    hours: getDiffHours(startTime, endTime),
+    source: 'schedule'
+  };
+}
+
+async function initPlanPerformance() {
+  const tbody = document.getElementById('planPerformanceTableBody');
+  if (tbody) {
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-blue-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Loading performance data...</td></tr>`;
+  }
+  
+  // Ensure Schedule Summary and Attendance are loaded
+  const tasks = [];
+  if (!globalScheduleSummaryData || globalScheduleSummaryData.length === 0) {
+    tasks.push(
+      fetch(`${API_URL}?action=getDeliveryScheduleSummary&_t=${Date.now()}`)
+      .then(r => r.json())
+      .then(res => {
+        if (res.status === 'success' && res.scheduleSummary) {
+          globalScheduleSummaryData = res.scheduleSummary;
+        }
+      })
+      .catch(e => console.warn('Schedule load error:', e))
+    );
+  }
+  if (!allAttendanceRecords || allAttendanceRecords.length === 0) {
+    tasks.push(loadAttendanceData());
+  }
+  if (tasks.length > 0) await Promise.all(tasks);
+  
+  // Populate Route & Driver dropdowns
+  const routeSet = new Set();
+  const driverSet = new Set();
+  
+  (globalScheduleSummaryData || []).forEach(s => {
+    if (s['Route Name']) routeSet.add(String(s['Route Name']).trim());
+    if (s.Driver) driverSet.add(String(s.Driver).trim());
+  });
+  Object.keys(cachedDeliveryPlans || {}).forEach(pNo => {
+    const items = cachedDeliveryPlans[pNo] || [];
+    if (items.routeName) routeSet.add(String(items.routeName).trim());
+  });
+  
+  const routeSel = document.getElementById('perfFilterRoute');
+  const driverSel = document.getElementById('perfFilterDriver');
+  if (routeSel) {
+    routeSel.innerHTML = '<option value="ALL">All Routes</option>' +
+      Array.from(routeSet).sort().map(r => `<option value="${r}">${r}</option>`).join('');
+  }
+  if (driverSel) {
+    driverSel.innerHTML = '<option value="ALL">All Drivers</option>' +
+      Array.from(driverSet).sort().map(d => `<option value="${d}">${d}</option>`).join('');
+  }
+  
+  applyPlanPerformanceFilters();
+}
+
+async function reloadPlanPerformance() {
+  document.getElementById('perfFilterPlanNo').value = '';
+  document.getElementById('perfFilterRoute').value = 'ALL';
+  document.getElementById('perfFilterDriver').value = 'ALL';
+  document.getElementById('perfFilterStartDate').value = '';
+  document.getElementById('perfFilterEndDate').value = '';
+  globalScheduleSummaryData = [];
+  allAttendanceRecords = [];
+  await fetchAllData(true);
+  await initPlanPerformance();
+}
+
+function buildPlanPerformanceRows() {
+  const planNosSet = new Set(Object.keys(cachedDeliveryPlans || {}));
+  const scheduleMap = {};
+  
+  (globalScheduleSummaryData || []).forEach(s => {
+    const pNo = String(s.No || s.planNo || '').trim();
+    if (pNo) {
+      planNosSet.add(pNo);
+      scheduleMap[pNo] = s;
+    }
+  });
+  
+  return Array.from(planNosSet)
+    .sort((a, b) => String(b).localeCompare(String(a), undefined, { numeric: true, sensitivity: 'base' }))
+    .map(planNo => {
+      const items = cachedDeliveryPlans[planNo] || [];
+      const sched = scheduleMap[planNo] || {};
+      
+      const route = String(sched['Route Name'] || items.routeName || items[0]?.['Route Name'] || '-').trim();
+      const driver = String(sched.Driver || sched.driver || '-').trim();
+      const helper = String(sched.Helper || sched.helper || '-').trim();
+      const lorry = String(sched.Lorry || sched.lorry || '-').trim();
+      
+      const rawStartDate = sched.Date || '';
+      const rawEndDate = sched['End Date'] || sched.Date || '';
+      const startDateIso = extractDateInputVal(rawStartDate);
+      const endDateIso = extractDateInputVal(rawEndDate);
+      
+      const noOfInvoices = items.length;
+      // Count unique locations (by Customer Name + Address)
+      const locationSet = new Set();
+      items.forEach(item => {
+        const key = String(item['Customer Name'] || item['Address'] || '').trim().toLowerCase();
+        if (key) locationSet.add(key);
+      });
+      const noOfLocations = locationSet.size;
+      
+      const { hours, source } = calculatePlanTotalHours(
+        planNo,
+        startDateIso,
+        endDateIso,
+        sched['Start Time'],
+        sched['End Time']
+      );
+      
+     const rawStartTime = sched['Start Time'] || sched.startTime || '';
+const rawEndTime = sched['End Time'] || sched.endTime || '';
+const specialNote = String(sched['Special Note'] || sched.specialNote || sched.Note || '-').trim();
+const rawGsmKm = String(sched['GSM KM'] ?? sched.gsmKm ?? '').trim();
+
+let totalValue = 0;
+items.forEach(item => {
+  const rawVal = item['Value'] ?? item['Invoice Value'] ?? item['Net Value'] ?? item['Total Value'] ?? item['Amount'] ?? 0;
+  const num = parseFloat(String(rawVal).replace(/[^0-9.-]/g, ''));
+  if (!isNaN(num)) totalValue += num;
+});
+// Fallback if total value is stored directly on the schedule row
+if (totalValue === 0 && (sched['Total Value'] || sched['Value'])) {
+  const num = parseFloat(String(sched['Total Value'] || sched['Value']).replace(/[^0-9.-]/g, ''));
+  if (!isNaN(num)) totalValue = num;
+}
+
+
+return {
+  planNo,
+  route,
+  driver,
+  helper,
+  lorry,
+  startDateDisplay: formatCustomDateTime(rawStartDate) || '-',
+  endDateDisplay: formatCustomDateTime(rawEndDate) || '-',
+  startTime: formatTimeDisplay(rawStartTime),
+  endTime: formatTimeDisplay(rawEndTime),
+  specialNote: specialNote || '-',
+  gsmKm: rawGsmKm,
+  totalValue,
+  startDateIso,
+  endDateIso,
+  totalHours: hours,
+  hoursSource: source,
+  noOfInvoices,
+  noOfLocations
+};
+
+    });
+}
+
+function applyPlanPerformanceFilters() {
+  const planQ = (document.getElementById('perfFilterPlanNo')?.value || '').trim().toLowerCase();
+  const routeF = document.getElementById('perfFilterRoute')?.value || 'ALL';
+  const driverF = document.getElementById('perfFilterDriver')?.value || 'ALL';
+  const startF = document.getElementById('perfFilterStartDate')?.value || ''; // YYYY-MM-DD
+  const endF = document.getElementById('perfFilterEndDate')?.value || ''; // YYYY-MM-DD
+  
+  const rows = buildPlanPerformanceRows().filter(r => {
+    if (planQ && !String(r.planNo).toLowerCase().includes(planQ)) return false;
+    if (routeF !== 'ALL' && r.route !== routeF) return false;
+    if (driverF !== 'ALL' && r.driver !== driverF) return false;
+    
+    const rowStart = r.startDateIso || r.endDateIso || '';
+    const rowEnd = r.endDateIso || r.startDateIso || '';
+    
+    if (startF || endF) {
+      if (!rowStart && !rowEnd) return false;
+      // Overlap check: [rowStart, rowEnd] intersects [startF, endF]
+      if (startF && rowEnd && rowEnd < startF) return false;
+      if (endF && rowStart && rowStart > endF) return false;
+    }
+    return true;
+  });
+  
+  
+  const totalInv = rows.reduce((s, r) => s + r.noOfInvoices, 0);
+  const totalLoc = rows.reduce((s, r) => s + r.noOfLocations, 0);
+  const totalHrs = rows.reduce((s, r) => s + r.totalHours, 0);
+  
+  document.getElementById('perfStatPlans').textContent = rows.length;
+  document.getElementById('perfStatInvoices').textContent = totalInv;
+  document.getElementById('perfStatLocations').textContent = totalLoc;
+  document.getElementById('perfStatHours').textContent = totalHrs.toFixed(2) + ' hrs';
+  
+  const tbody = document.getElementById('planPerformanceTableBody');
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-slate-400">No plans match your filter criteria.</td></tr>`;
+    return;
+  }
+  
+  tbody.innerHTML = rows.map(r => {
+    const hrsBadge = r.hoursSource === 'attendance' ?
+      `<span class="text-[9px] ml-1 px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-500 font-bold" title="Summed from Attendance remarks">ATT</span>` :
+      (r.hoursSource === 'no-match' ?
+        `<span class="text-[9px] ml-1 px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 font-bold" title="Multi-day plan: no matching Attendance remark found">0 ATT</span>` :
+        '');
+    
+    const gsmVal = r.gsmKm && r.gsmKm !== '-'
+? `${r.gsmKm.replace(/\s*km$/i, '')}<span class="text-white">_</span><span class="text-gray-400">km</span>`
+: '-';
+
+const valueDisplay = r.totalValue > 0 ?
+  r.totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) :
+  '-';
+
+return `
+<tr class="hover:bg-slate-50 dark:hover:bg-slate-900/60 transition">
+  <td class="py-3 px-3 font-bold text-indigo-600 dark:text-indigo-400">${r.planNo}</td>
+  <td class="py-3 px-3 font-bold text-emerald-600 dark:text-emerald-400">${r.route}</td>
+  <td class="py-3 px-3">${r.driver}</td>
+  <td class="py-3 px-3">${r.helper}</td>
+  <td class="py-3 px-3 font-mono font-bold">${r.lorry}</td>
+  <td class="py-3 px-3 font-mono">${r.startDateDisplay}</td>
+  <td class="py-3 px-3 font-mono">${r.endDateDisplay}</td>
+  <td class="py-3 px-3 font-mono text-yellow-700 dark:text-yellow-200 ">${r.startTime}</td>
+  <td class="py-3 px-3 font-mono text-rose-700 dark:text-rose-300 ">${r.endTime}</td>
+  <td class="py-3 px-3 text-right font-mono font-extrabold text-orange-600 dark:text-orange-400">
+    ${r.totalHours.toFixed(2)} hrs${hrsBadge}
+  </td>
+  <td class="py-3 px-3 text-center font-bold">${r.noOfInvoices}</td>
+  <td class="py-3 px-3 text-center font-bold text-blue-600 dark:text-blue-400">${r.noOfLocations}</td>
+  <td class="py-3 px-3 text-right font-mono whitespace-nowrap">${gsmVal}</td>
+  <td class="py-3 px-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${valueDisplay}</td>
+  <td class="py-3 px-3 text-xs text-gray-600 dark:text-gray-300">${r.specialNote}</td>
+</tr>`;
+  }).join('');
+}
+
+function formatTimeDisplay(val) {
+  const hrs = parseTimeToDecimalHours(val);
+  if (hrs === null) return '-';
+  const totalMins = Math.round(hrs * 60) % (24 * 60);
+  const h = String(Math.floor(totalMins / 60)).padStart(2, '0');
+  const m = String(totalMins % 60).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
 </script>
 
 </body>
