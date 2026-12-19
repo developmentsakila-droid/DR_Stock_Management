@@ -186,7 +186,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.8   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.7   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -746,6 +746,11 @@
                 </p>
             </div>
             <div class="flex items-center gap-2">
+                
+                <button id="downloadPerfExcelBtn" onclick="downloadPlanPerformanceExcel()" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+    <i class="fa-solid fa-file-excel"></i> Download Excel
+</button>
+
                 <button onclick="reloadPlanPerformance2()" class="px-3.5 py-2 bg-slate-100 dark:bg-gray-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
     <i class="fa-solid fa-eraser"></i> Reset
 </button>
@@ -7838,6 +7843,68 @@ function formatTimeDisplay(val) {
   const m = String(totalMins % 60).padStart(2, '0');
   return `${h}:${m}`;
 }
+
+
+function downloadPlanPerformanceExcel() {
+    const tbody = document.getElementById('planPerformanceTableBody');
+    const table = tbody ? tbody.closest('table') : null;
+    if (!table || !tbody) {
+        alert('Plan Performance table not found.');
+        return;
+    }
+    
+    const headers = Array.from(table.querySelectorAll('thead th')).map(th => th.innerText.trim());
+    const dataRows = Array.from(tbody.querySelectorAll('tr'))
+        .filter(tr => !tr.querySelector('td[colspan]'))
+        .map(tr => {
+            const cells = Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim());
+            const rowObj = {};
+            headers.forEach((h, i) => {
+                rowObj[h || `Column_${i + 1}`] = cells[i] ?? '';
+            });
+            return rowObj;
+        });
+    
+    if (dataRows.length === 0) {
+        alert('No Plan Performance rows to export.');
+        return;
+    }
+    
+    const today = new Date().toISOString().slice(0, 10);
+    const planFilter = (document.getElementById('perfFilterPlanNo')?.value || '').trim();
+    const fileSuffix = planFilter ? `_Plan_${planFilter.replace(/[^a-zA-Z0-9_-]/g, '')}` : '';
+    const fileName = `Plan_Performance_Summary${fileSuffix}_${today}.xlsx`;
+    
+    if (typeof XLSX !== 'undefined') {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(dataRows);
+        
+        // Auto-fit column widths slightly for readability
+        ws['!cols'] = headers.map(h => ({ wch: Math.max(h.length + 4, 14) }));
+        
+        XLSX.utils.book_append_sheet(wb, ws, 'Plan Performance');
+        XLSX.writeFile(wb, fileName);
+        return;
+    }
+    
+    // Fallback: UTF-8 BOM CSV if SheetJS fails to load
+    const escapeCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = '\uFEFF' + [
+        headers.map(escapeCsv).join(','),
+        ...dataRows.map(r => headers.map(h => escapeCsv(r[h])).join(','))
+    ].join('\r\n');
+    
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName.replace(/\.xlsx$/, '.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
 
 </script>
 
