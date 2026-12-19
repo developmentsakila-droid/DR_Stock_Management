@@ -756,7 +756,7 @@
         </div>
 
         <!-- Filters -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50/80 dark:bg-slate-950/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50/80 dark:bg-slate-950/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
             <div>
                 <label class="block text-[11px] font-extrabold text-slate-400 uppercase mb-1">Search Plan No</label>
                 <input type="text" id="perfFilterPlanNo" oninput="applyPlanPerformanceFilters()" placeholder="e.g. 1024..." class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
@@ -786,20 +786,20 @@
         <!-- Summary Stats -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="glass-card dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 rounded-2xl">
-                <span class="text-[10px] font-extrabold text-slate-400 uppercase">Total Plans</span>
-                <h3 class="text-xl font-black text-slate-900 dark:text-white" id="perfStatPlans">0</h3>
+                <span class="text-[10px] font-extrabold text-slate-400 uppercase">Total Plans : </span>
+                <span class="text-xl font-black text-slate-900 dark:text-white" id="perfStatPlans">0</h3>
             </div>
             <div class="glass-card dark:bg-slate-900 border border-emerald-500/30 p-3 rounded-2xl">
-                <span class="text-[10px] font-extrabold text-emerald-600 uppercase">Total Invoices</span>
-                <h3 class="text-xl font-black text-emerald-600 dark:text-emerald-400" id="perfStatInvoices">0</h3>
+                <span class="text-[10px] font-extrabold text-emerald-600 uppercase">Total Invoices : </span>
+                <span class="text-xl font-black text-emerald-600 dark:text-emerald-400" id="perfStatInvoices">0</span>
             </div>
             <div class="glass-card dark:bg-slate-900 border border-blue-500/30 p-3 rounded-2xl">
-                <span class="text-[10px] font-extrabold text-blue-600 uppercase">Total Locations</span>
-                <h3 class="text-xl font-black text-blue-600 dark:text-blue-400" id="perfStatLocations">0</h3>
+                <span class="text-[10px] font-extrabold text-blue-600 uppercase">Total Locations : </span>
+                <span class="text-xl font-black text-blue-600 dark:text-blue-400" id="perfStatLocations">0</span>
             </div>
             <div class="glass-card dark:bg-slate-900 border border-orange-500/30 p-3 rounded-2xl">
-                <span class="text-[10px] font-extrabold text-orange-600 uppercase">Total Hours</span>
-                <h3 class="text-xl font-black text-orange-600 dark:text-orange-400" id="perfStatHours">0.00 hrs</h3>
+                <span class="text-[10px] font-extrabold text-orange-600 uppercase">Total Hours : </span>
+                <span class="text-xl font-black text-orange-600 dark:text-orange-400" id="perfStatHours">0.00 hrs</span>
             </div>
         </div>
 
@@ -807,7 +807,7 @@
         <div class="overflow-x-auto rounded-1xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
             <table class="w-full text-xs text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-100 dark:bg-[#0C090A] border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-extrabold uppercase text-[10px]">
+                    <tr class="bg-slate-100 dark:bg-gray-900 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-extrabold uppercase text-[10px]">
                         <th class="py-3 px-3">Plan No</th>
                         <th class="py-3 px-3">Route</th>
                         <th class="py-3 px-3">Driver</th>
@@ -7631,7 +7631,7 @@ function applyPlanPerformanceFilters() {
         '');
     
     const gsmVal = r.gsmKm && r.gsmKm !== '-'
-? `${r.gsmKm.replace(/\s*km$/i, '')}<span class="text-white">_</span><span class="text-gray-400">km</span>`
+? `${r.gsmKm.replace(/\s*km$/i, '')}<span class="text-gray-400">.</span><span class="text-gray-400">km</span>`
 : '-';
 
 const valueDisplay = r.totalValue > 0 ?
@@ -7640,7 +7640,7 @@ const valueDisplay = r.totalValue > 0 ?
 
 return `
 <tr class="hover:bg-slate-50 dark:hover:bg-gray-800 dark:bg-gray-900 transition">
-  <td class="py-3 px-3 font-bold text-indigo-600 dark:text-indigo-400">${r.planNo}</td>
+  <td class="py-3 px-3 font-bold text-black dark:text-gray-300">${r.planNo}</td>
   <td class="py-3 px-3 font-bold text-emerald-600 dark:text-emerald-400">${r.route}</td>
   <td class="py-3 px-3">${r.driver}</td>
   <td class="py-3 px-3">${r.helper}</td>
