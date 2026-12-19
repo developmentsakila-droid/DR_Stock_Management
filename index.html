@@ -7589,56 +7589,71 @@ function applyPlanPerformanceFilters() {
   const driverF = document.getElementById('perfFilterDriver')?.value || 'ALL';
   const startF = document.getElementById('perfFilterStartDate')?.value || ''; // YYYY-MM-DD
   const endF = document.getElementById('perfFilterEndDate')?.value || ''; // YYYY-MM-DD
-  
-  const rows = buildPlanPerformanceRows().filter(r => {
-    if (planQ && !String(r.planNo).toLowerCase().includes(planQ)) return false;
-    if (routeF !== 'ALL' && r.route !== routeF) return false;
-    if (driverF !== 'ALL' && r.driver !== driverF) return false;
-    
-    const rowStart = r.startDateIso || r.endDateIso || '';
-    const rowEnd = r.endDateIso || r.startDateIso || '';
-    
-    if (startF || endF) {
-      if (!rowStart && !rowEnd) return false;
-      // Overlap check: [rowStart, rowEnd] intersects [startF, endF]
-      if (startF && rowEnd && rowEnd < startF) return false;
-      if (endF && rowStart && rowStart > endF) return false;
-    }
-    return true;
-  });
-  
-  
+
+  const rows = buildPlanPerformanceRows()
+    .filter(r => {
+      if (planQ && !String(r.planNo).toLowerCase().includes(planQ)) return false;
+      if (routeF !== 'ALL' && r.route !== routeF) return false;
+      if (driverF !== 'ALL' && r.driver !== driverF) return false;
+
+      const rowStart = r.startDateIso || r.endDateIso || '';
+      const rowEnd = r.endDateIso || r.startDateIso || '';
+
+      if (startF || endF) {
+        if (!rowStart && !rowEnd) return false;
+        // Overlap check: [rowStart, rowEnd] intersects [startF, endF]
+        if (startF && rowEnd && rowEnd < startF) return false;
+        if (endF && rowStart && rowStart > endF) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      // 1st: Start Date Z -> A (missing dates pushed to the bottom)
+      const dateA = a.startDateIso || '';
+      const dateB = b.startDateIso || '';
+      if (dateA !== dateB) {
+        if (!dateA) return 1;
+        if (!dateB) return -1;
+        return dateB.localeCompare(dateA);
+      }
+
+      // 2nd: Plan No Z -> A
+      const planA = String(a.planNo ?? '');
+      const planB = String(b.planNo ?? '');
+      return planB.localeCompare(planA, undefined, { numeric: true, sensitivity: 'base' });
+    });
+
   const totalInv = rows.reduce((s, r) => s + r.noOfInvoices, 0);
   const totalLoc = rows.reduce((s, r) => s + r.noOfLocations, 0);
   const totalHrs = rows.reduce((s, r) => s + r.totalHours, 0);
-  
+
   document.getElementById('perfStatPlans').textContent = rows.length;
   document.getElementById('perfStatInvoices').textContent = totalInv;
   document.getElementById('perfStatLocations').textContent = totalLoc;
   document.getElementById('perfStatHours').textContent = totalHrs.toFixed(2) + ' h';
-  
+
   const tbody = document.getElementById('planPerformanceTableBody');
   if (rows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-slate-400">No plans match your filter criteria.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="15" class="text-center py-8 text-slate-400">No plans match your filter criteria.</td></tr>`;
     return;
   }
-  
+
   tbody.innerHTML = rows.map(r => {
     const hrsBadge = r.hoursSource === 'attendance' ?
       `<span class="text-[9px] ml-1 px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-500 font-bold" title="Summed from Attendance remarks">ATT</span>` :
       (r.hoursSource === 'no-match' ?
         `<span class="text-[9px] ml-1 px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 font-bold" title="Multi-day plan: no matching Attendance remark found">0 ATT</span>` :
         '');
-    
+
     const gsmVal = r.gsmKm && r.gsmKm !== '-'
-? `${r.gsmKm.replace(/\s*km$/i, '')}<span class="text-gray-400">.</span><span class="text-gray-400">km</span>`
-: '-';
+      ? `${r.gsmKm.replace(/\s*km$/i, '')}<span class="text-gray-400">.</span><span class="text-gray-400">km</span>`
+      : '-';
 
-const valueDisplay = r.totalValue > 0 ?
-  r.totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) :
-  '-';
+    const valueDisplay = r.totalValue > 0 ?
+      r.totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) :
+      '-';
 
-return `
+    return `
 <tr class="hover:bg-slate-50 dark:hover:bg-gray-800 dark:bg-gray-900 transition">
   <td class="py-3 px-3 font-bold text-black dark:text-gray-300">${r.planNo}</td>
   <td class="py-3 px-3 text-slate-600 dark:text-slate-300">${r.startDateDisplay}</td>
@@ -7660,6 +7675,7 @@ return `
 </tr>`;
   }).join('');
 }
+    
 
 function formatTimeDisplay(val) {
   const hrs = parseTimeToDecimalHours(val);
