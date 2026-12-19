@@ -186,7 +186,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.7   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.8   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -746,8 +746,11 @@
                 </p>
             </div>
             <div class="flex items-center gap-2">
-                <button onclick="reloadPlanPerformance()" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-rotate-right"></i> Reset & Reload
+                <button onclick="reloadPlanPerformance2()" class="px-3.5 py-2 bg-slate-100 dark:bg-gray-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+    <i class="fa-solid fa-eraser"></i> Reset
+</button>
+                <button onclick="reloadPlanPerformance()" class="px-3.5 py-2 bg-slate-100 dark:bg-blue-950 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrows-rotate"></i> Reload
                 </button>
                 <button onclick="switchTab('dashboard')" class="px-3.5 py-2 bg-rose-400 dark:bg-rose-900 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition">
                     <i class="fa-solid fa-arrow-left mr-1"></i> Back
@@ -762,7 +765,7 @@
                 <input type="text" id="perfFilterPlanNo" oninput="applyPlanPerformanceFilters()" placeholder="e.g. 1024..." class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
             </div>
             <div>
-                <label class="block text-[11px] font-extrabold text-slate-400 uppercase mb-1">Route</label>
+                <label class="block text-[11px] font-extrabold text-blue-500 uppercase mb-1">Route</label>
                 <select id="perfFilterRoute" onchange="applyPlanPerformanceFilters()" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
                     <option value="ALL">All Routes</option>
                 </select>
@@ -7363,24 +7366,41 @@ function exportLiveDevicesCSV() {
 
 
 
-
 // ================= PLAN PERFORMANCE & SUMMARY =================
 function parseTimeToDecimalHours(val) {
-  if (!val) return null;
+  if (val === null || val === undefined || val === '') return null;
+
   if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
-    return val.getHours() + (val.getMinutes() / 60);
+    return val.getHours() + (val.getMinutes() / 60) + (val.getSeconds() / 3600);
   }
+
   const str = String(val).replace(/ *\([^)]*\)/g, '').trim();
   if (!str || ['-', 'null', 'undefined', 'n/a'].includes(str.toLowerCase())) return null;
-  
+
+  // Handle 12-hour format like "08:30 AM" / "5:15 PM"
+  const m12 = str.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)/i);
+  if (m12) {
+    let h = parseInt(m12[1], 10) % 12;
+    if (m12[4].toUpperCase() === 'PM') h += 12;
+    return h + (parseInt(m12[2], 10) / 60) + ((parseInt(m12[3] || '0', 10)) / 3600);
+  }
+
+  // Handle ISO / Google Sheets 1899 datetime strings
   if (str.includes('T') || str.includes('1899-') || /^\d{4}-\d{2}-\d{2}/.test(str)) {
     const d = new Date(str);
-    if (!isNaN(d.getTime())) return d.getHours() + (d.getMinutes() / 60);
+    if (!isNaN(d.getTime())) {
+      return d.getHours() + (d.getMinutes() / 60) + (d.getSeconds() / 3600);
+    }
   }
-  const match = str.match(/(\d{1,2}):(\d{2})/);
-  if (match) {
-    return (parseInt(match[1], 10) || 0) + ((parseInt(match[2], 10) || 0) / 60);
+
+  // Handle 24-hour "HH:MM" or "HH:MM:SS"
+  const m24 = str.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (m24) {
+    return (parseInt(m24[1], 10) || 0) +
+      ((parseInt(m24[2], 10) || 0) / 60) +
+      ((parseInt(m24[3] || '0', 10)) / 3600);
   }
+
   return null;
 }
 
@@ -7392,318 +7412,423 @@ function getDiffHours(inVal, outVal) {
   return Math.max(0, endH - startH);
 }
 
+function toDateKey(val) {
+  if (!val) return '';
+
+  if (typeof extractDateInputVal === 'function') {
+    const extracted = extractDateInputVal(val);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(extracted)) return extracted;
+  }
+
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    const y = val.getFullYear();
+    const m = String(val.getMonth() + 1).padStart(2, '0');
+    const d = String(val.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  const str = String(val).trim();
+
+  // YYYY-MM-DD or YYYY/MM/DD
+  const ymd = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if (ymd) {
+    return `${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}`;
+  }
+
+  // DD/MM/YYYY or DD-MM-YYYY
+  const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  }
+
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    const y = parsed.getFullYear();
+    const m = String(parsed.getMonth() + 1).padStart(2, '0');
+    const d = String(parsed.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  return '';
+}
+
+function remarkContainsPlanNo(remark, planNo) {
+  const target = String(planNo || '').trim().toLowerCase();
+  const text = String(remark || '').trim().toLowerCase();
+  if (!target || !text) return false;
+
+  const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i').test(text);
+}
+
 /**
- * If Start Date and End Date are NOT the same:
- *   Checks allAttendanceRecords where Remark contains the Plan No
- *   and returns the sum of (Out - In) hours.
+ * If Start Date and End Date are NOT the same (and both exist):
+ *   Sums (Out - In) hours across ALL rows in allAttendanceRecords
+ *   whose Remark matches planNo (e.g., 14436 across multiple days).
  * Otherwise:
  *   Returns (End Time - Start Time) from the schedule row.
  */
-function calculatePlanTotalHours(planNo, startDateIso, endDateIso, startTime, endTime) {
-  const isMultiDay = startDateIso && endDateIso && startDateIso !== endDateIso;
-  
-  if (isMultiDay && Array.isArray(allAttendanceRecords) && allAttendanceRecords.length > 0) {
-    const escapedPlan = String(planNo).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // Word-boundary match so Plan "12" doesn't falsely match "120"
-    const planRegex = new RegExp(`(^|[^0-9])${escapedPlan}([^0-9]|$)`, 'i');
-    
-    let attSum = 0;
-    let matchedAny = false;
-    
-    allAttendanceRecords.forEach(att => {
-      const remark = String(att.Remark || att.remark || att['Remarks'] || '').trim();
-      if (remark && planRegex.test(remark)) {
-        const cin = att.in || att.In || att.checkIn || '';
-        const cout = att.out || att.Out || att.checkOut || '';
-        attSum += getDiffHours(cin, cout);
-        matchedAny = true;
-      }
-    });
-    
-    return {
-      hours: attSum,
-      source: matchedAny ? 'attendance' : 'no-match'
-    };
-  }
-  
-  return {
-    hours: getDiffHours(startTime, endTime),
-    source: 'schedule'
-  };
+function getAttendanceDateKey(att) {
+    return toDateKey(
+        att.Date ?? att.date ?? att['Date'] ?? att['Attendance Date'] ?? att.day ?? ''
+    );
 }
 
-let perfSortState = {
-    startDateDir: 'desc', // 'desc' = Z to A (newest first)
-    planNoDir: 'asc' // 'asc'  = A to Z (tie-breaker)
-};
+/**
+ * Single-day plan:
+ *   End Time (delivery_data) - Start Time (delivery_data)
+ *
+ * Multi-day plan (Start Date != End Date):
+ *   For every attendance row whose Remark matches planNo:
+ *     - If row date === End Date -> End Time (delivery_data) - Attendance In
+ *     - Otherwise (start/middle days) -> Attendance Out - Attendance In
+ */
+function getAttendanceDateKey(att) {
+    return toDateKey(
+        att.Date ?? att.date ?? att['Date'] ?? att['Attendance Date'] ?? att.day ?? ''
+    );
+}
+
+function calculatePlanTotalHours(planNo, startDateVal, endDateVal, startTime, endTime) {
+    const startKey = toDateKey(startDateVal);
+    const endKey = toDateKey(endDateVal);
+    const isMultiDay = Boolean(startKey && endKey && startKey !== endKey);
+    
+    const records = (typeof allAttendanceRecords !== 'undefined' && Array.isArray(allAttendanceRecords)) ?
+        allAttendanceRecords :
+        (Array.isArray(window.allAttendanceRecords) ? window.allAttendanceRecords : []);
+    
+    if (isMultiDay && planNo && records.length > 0) {
+        let total = 0;
+        let matchedCount = 0;
+        
+        for (const att of records) {
+            if (!att || typeof att !== 'object') continue;
+            
+            const remark = att.Remark ?? att.remark ?? att['Remarks'] ?? att.remarks ?? att.Note ?? '';
+            if (!remarkContainsPlanNo(remark, planNo)) continue;
+            
+            const attDateKey = getAttendanceDateKey(att);
+            const cin = att.in ?? att.In ?? att['In'] ?? att['Time In'] ?? att['Check In'] ?? att.checkIn ?? '';
+            const cout = att.out ?? att.Out ?? att['Out'] ?? att['Time Out'] ?? att['Check Out'] ?? att.checkOut ?? '';
+            
+            if (attDateKey && attDateKey === startKey) {
+                // Start Date: delivery_data Start Time -> Attendance Out
+                total += getDiffHours(startTime, cout);
+            } else if (attDateKey && attDateKey === endKey) {
+                // End Date: Attendance In -> delivery_data End Time
+                total += getDiffHours(cin, endTime);
+            } else {
+                // Middle Days: Attendance In -> Attendance Out
+                total += getDiffHours(cin, cout);
+            }
+            
+            matchedCount += 1;
+        }
+        
+        return {
+            hours: Number(total.toFixed(2)),
+            source: matchedCount > 0 ? 'attendance' : 'no-match',
+            matchedCount
+        };
+    }
+    
+    // Same-day plan: delivery_data Start Time -> delivery_data End Time
+    return {
+        hours: Number(getDiffHours(startTime, endTime).toFixed(2)),
+        source: 'schedule',
+        matchedCount: 0
+    };
+}
+
 
 function getPerfStartDateMs(row) {
-    const iso = extractDateInputVal(row['Start Date'] || row.Date || row['End Date'] || '');
-    if (iso) {
-        const t = Date.parse(`${iso}T00:00:00`);
-        if (!Number.isNaN(t)) return t;
-    }
-    const parsed = parseSheetDate(row['Start Date'] || row.Date || '');
-    return parsed ? parsed.getTime() : -Infinity;
+  const iso = toDateKey(row['Start Date'] || row.Date || row['End Date'] || '');
+  if (iso) {
+    const t = Date.parse(`${iso}T00:00:00`);
+    if (!Number.isNaN(t)) return t;
+  }
+  const parsed = typeof parseSheetDate === 'function' ? parseSheetDate(row['Start Date'] || row.Date || '') : null;
+  return parsed ? parsed.getTime() : -Infinity;
 }
 
 function comparePlanNoAsc(a, b) {
-    const planA = String(a['Plan No'] || a.No || a.planNo || '').trim();
-    const planB = String(b['Plan No'] || b.No || b.planNo || '').trim();
-    return planA.localeCompare(planB, undefined, { numeric: true, sensitivity: 'base' });
+  const planA = String(a['Plan No'] || a.No || a.planNo || '').trim();
+  const planB = String(b['Plan No'] || b.No || b.planNo || '').trim();
+  return planA.localeCompare(planB, undefined, { numeric: true, sensitivity: 'base' });
 }
 
 function sortPlanPerformanceRows(rows) {
-    const dateFactor = perfSortState.startDateDir === 'desc' ? -1 : 1;
-    const planFactor = perfSortState.planNoDir === 'asc' ? 1 : -1;
-    
-    return [...rows].sort((a, b) => {
-        const dateDiff = (getPerfStartDateMs(a) - getPerfStartDateMs(b)) * dateFactor;
-        if (dateDiff !== 0) return dateDiff;
-        return comparePlanNoAsc(a, b) * planFactor;
-    });
+  const dateFactor = perfSortState.startDateDir === 'desc' ? -1 : 1;
+  const planFactor = perfSortState.planNoDir === 'asc' ? 1 : -1;
+
+  return [...rows].sort((a, b) => {
+    const dateDiff = (getPerfStartDateMs(a) - getPerfStartDateMs(b)) * dateFactor;
+    if (dateDiff !== 0) return dateDiff;
+    return comparePlanNoAsc(a, b) * planFactor;
+  });
 }
 
 function togglePlanPerformanceSort(field) {
-    if (field === 'startDate') {
-        perfSortState.startDateDir = perfSortState.startDateDir === 'desc' ? 'asc' : 'desc';
-    } else if (field === 'planNo') {
-        perfSortState.planNoDir = perfSortState.planNoDir === 'asc' ? 'desc' : 'asc';
-    }
-    applyPlanPerformanceFilters();
+  if (field === 'startDate') {
+    perfSortState.startDateDir = perfSortState.startDateDir === 'desc' ? 'asc' : 'desc';
+  } else if (field === 'planNo') {
+    perfSortState.planNoDir = perfSortState.planNoDir === 'asc' ? 'desc' : 'asc';
+  }
+  applyPlanPerformanceFilters();
 }
 
 function buildPlanPerformanceRows() {
-    const baseRows = (Array.isArray(globalScheduleSummaryData) && globalScheduleSummaryData.length > 0) ?
-        globalScheduleSummaryData :
-        (Array.isArray(lastScheduleData) ? lastScheduleData : []);
-    
-    const byPlan = new Map();
-    
-    baseRows.forEach(row => {
-        const planNo = String(row['Plan No'] || row.No || row.planNo || '').trim();
-        const planItems = planNo && cachedDeliveryPlans ? (cachedDeliveryPlans[planNo] || []) : [];
-        const uniqueLocations = new Set(
-            planItems.map(i => `${i['Customer Name'] || ''}|${i['Address'] || ''}`.trim()).filter(Boolean)
-        ).size;
-        
-        byPlan.set(planNo || Math.random().toString(36).slice(2), {
-            planNo,
-            startDate: row['Start Date'] || row.Date || '',
-            endDate: row['End Date'] || '',
-            route: String(row['Route Name'] || planItems.routeName || '').trim(),
-            driver: String(row.Driver || '').trim(),
-            helper: String(row.Helper || '').trim(),
-            lorry: String(row.Lorry || '').trim(),
-            startTime: row['Start Time'] || '',
-            endTime: row['End Time'] || '',
-            totalHours: Number(row['Total Hours'] || 0) || 0,
-            invoiceCount: planItems.length || Number(row['No of Invoice'] || 0) || 0,
-            locationCount: uniqueLocations || Number(row['No of Locations'] || 0) || 0,
-            gsmKm: row['GSM KM'] || '',
-            totalValue: getSchedulePlanTotalValue(row),
-            specialNote: row['Special Note'] || ''
-        });
+  const baseRows = (Array.isArray(globalScheduleSummaryData) && globalScheduleSummaryData.length > 0)
+    ? globalScheduleSummaryData
+    : (Array.isArray(lastScheduleData) ? lastScheduleData : []);
+
+  const byPlan = new Map();
+
+  baseRows.forEach(row => {
+    const planNo = String(row['Plan No'] || row.No || row.planNo || '').trim();
+    const planItems = planNo && typeof cachedDeliveryPlans !== 'undefined' && cachedDeliveryPlans
+      ? (cachedDeliveryPlans[planNo] || [])
+      : [];
+    const uniqueLocations = new Set(
+      planItems.map(i => `${i['Customer Name'] || ''}|${i['Address'] || ''}`.trim()).filter(Boolean)
+    ).size;
+
+    const rawStartDate = row['Start Date'] || row.Date || '';
+    const rawEndDate = row['End Date'] || '';
+    const startTime = row['Start Time'] || '';
+    const endTime = row['End Time'] || '';
+
+    const hoursResult = calculatePlanTotalHours(
+      planNo,
+      rawStartDate,
+      rawEndDate,
+      startTime,
+      endTime
+    );
+
+    byPlan.set(planNo || Math.random().toString(36).slice(2), {
+      planNo,
+      startDate: rawStartDate,
+      endDate: rawEndDate,
+      route: String(row['Route Name'] || planItems.routeName || '').trim(),
+      driver: String(row.Driver || '').trim(),
+      helper: String(row.Helper || '').trim(),
+      lorry: String(row.Lorry || '').trim(),
+      startTime,
+      endTime,
+      totalHours: Number(hoursResult.hours || 0),
+      hoursSource: hoursResult.source,
+      invoiceCount: planItems.length || Number(row['No of Invoice'] || 0) || 0,
+      locationCount: uniqueLocations || Number(row['No of Locations'] || 0) || 0,
+      gsmKm: row['GSM KM'] || '',
+      totalValue: getSchedulePlanTotalValue(row),
+      specialNote: row['Special Note'] || ''
     });
-    
-    return Array.from(byPlan.values());
+  });
+
+  return Array.from(byPlan.values());
 }
 
 function populatePlanPerformanceFilters(rows) {
-    const routesSet = new Set();
-    const driversSet = new Set();
-    rows.forEach(r => {
-        if (r.route) routesSet.add(r.route);
-        if (r.driver) driversSet.add(r.driver);
-    });
-    
-    const routeEl = document.getElementById('perfFilterRoute');
-    const driverEl = document.getElementById('perfFilterDriver');
-    const prevRoute = routeEl?.value || 'ALL';
-    const prevDriver = driverEl?.value || 'ALL';
-    
-    if (routeEl) {
-        routeEl.innerHTML = '<option value="ALL">All Routes</option>' +
-            Array.from(routesSet).sort().map(v => `<option value="${v}">${v}</option>`).join('');
-        routeEl.value = routesSet.has(prevRoute) ? prevRoute : 'ALL';
-    }
-    if (driverEl) {
-        driverEl.innerHTML = '<option value="ALL">All Drivers</option>' +
-            Array.from(driversSet).sort().map(v => `<option value="${v}">${v}</option>`).join('');
-        driverEl.value = driversSet.has(prevDriver) ? prevDriver : 'ALL';
-    }
+  const routesSet = new Set();
+  const driversSet = new Set();
+  rows.forEach(r => {
+    if (r.route) routesSet.add(r.route);
+    if (r.driver) driversSet.add(r.driver);
+  });
+
+  const routeEl = document.getElementById('perfFilterRoute');
+  const driverEl = document.getElementById('perfFilterDriver');
+  const prevRoute = routeEl?.value || 'ALL';
+  const prevDriver = driverEl?.value || 'ALL';
+
+  if (routeEl) {
+    routeEl.innerHTML = '<option value="ALL">All Routes</option>' +
+      Array.from(routesSet).sort().map(v => `<option value="${v}">${v}</option>`).join('');
+    routeEl.value = routesSet.has(prevRoute) ? prevRoute : 'ALL';
+  }
+  if (driverEl) {
+    driverEl.innerHTML = '<option value="ALL">All Drivers</option>' +
+      Array.from(driversSet).sort().map(v => `<option value="${v}">${v}</option>`).join('');
+    driverEl.value = driversSet.has(prevDriver) ? prevDriver : 'ALL';
+  }
 }
-
-
-
-
-
-
-function toDateKey(val) {
-    if (!val) return '';
-    if (typeof extractDateInputVal === 'function') {
-        const extracted = extractDateInputVal(val);
-        if (/^\d{4}-\d{2}-\d{2}$/.test(extracted)) return extracted;
-    }
-    if (val instanceof Date && !Number.isNaN(val.getTime())) {
-        return val.toISOString().slice(0, 10);
-    }
-    const str = String(val).trim();
-    const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})/);
-    if (isoMatch) return isoMatch[1];
-    
-    // Handles DD/MM/YYYY or DD-MM-YYYY (common in Sri Lanka / Sheet exports)
-    const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
-    if (dmyMatch) {
-        const [, d, m, y] = dmyMatch;
-        return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-    
-    const parsed = new Date(str);
-    return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
-}
-
-
 
 function getElValue(id, fallback = '') {
-    const el = document.getElementById(id);
-    return el ? el.value : fallback;
+  const el = document.getElementById(id);
+  return el ? el.value : fallback;
 }
 
 function setElText(id, text) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = text;
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
 }
 
 function applyPlanPerformanceFilters() {
+  const tbody = document.getElementById('planPerformanceTableBody');
+  if (!tbody) {
+    console.warn('Missing #planPerformanceTableBody');
+    return;
+  }
+
+  try {
+    const allRows = buildPlanPerformanceRows();
+    populatePlanPerformanceFilters(allRows);
+
+    const planQuery = getElValue('perfFilterPlanNo').trim().toLowerCase();
+    const routeSel = getElValue('perfFilterRoute', 'ALL').trim().toUpperCase();
+    const driverSel = getElValue('perfFilterDriver', 'ALL').trim().toUpperCase();
+    const startKey = toDateKey(getElValue('perfFilterStartDate'));
+    const endKey = toDateKey(getElValue('perfFilterEndDate'));
+
+    const filtered = allRows.filter(r => {
+      const planNo = String(r.planNo ?? r['Plan No'] ?? '').trim().toLowerCase();
+      const route = String(r.route ?? r['Route Name'] ?? '').trim().toUpperCase();
+      const driver = String(r.driver ?? r.Driver ?? '').trim().toUpperCase();
+      const rawStart = r.startDate ?? r['Start Date'] ?? r.Date ?? '';
+
+      if (planQuery && !planNo.includes(planQuery)) return false;
+      if (routeSel !== 'ALL' && route !== routeSel) return false;
+      if (driverSel !== 'ALL' && driver !== driverSel) return false;
+
+      if (startKey || endKey) {
+        const rowKey = toDateKey(rawStart);
+        if (!rowKey) return false;
+        if (startKey && rowKey < startKey) return false;
+        if (endKey && rowKey > endKey) return false;
+      }
+      return true;
+    });
+
+    const sorted = sortPlanPerformanceRows(filtered);
+    renderPlanPerformanceTable(sorted);
+  } catch (err) {
+    console.error('Plan Performance filter/load failed:', err);
+    tbody.innerHTML = `<tr><td colspan="15" class="text-center py-8 text-rose-400">Failed to load plans: ${err.message}</td></tr>`;
+  }
+}
+
+async function initPlanPerformance(options = {}) {
+    const { forceReload = false } = options;
+    if (isInitPlanPerformanceRunning) return;
+    isInitPlanPerformanceRunning = true;
+    
     const tbody = document.getElementById('planPerformanceTableBody');
-    if (!tbody) {
-        console.warn('Missing #planPerformanceTableBody');
-        return;
+    if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="15" class="text-center py-8 text-blue-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Loading performance data...</td></tr>`;
     }
     
     try {
-        const allRows = typeof buildPlanPerformanceRows === 'function' ?
-            buildPlanPerformanceRows() :
-            (Array.isArray(globalScheduleSummaryData) ? globalScheduleSummaryData : []);
-        
-        if (typeof populatePlanPerformanceFilters === 'function') {
-            populatePlanPerformanceFilters(allRows);
-        }
-        
-        const planQuery = getElValue('perfFilterPlanNo').trim().toLowerCase();
-        const routeSel = getElValue('perfFilterRoute', 'ALL').trim().toUpperCase();
-        const driverSel = getElValue('perfFilterDriver', 'ALL').trim().toUpperCase();
-        const startFilter = getElValue('perfFilterStartDate');
-        const endFilter = getElValue('perfFilterEndDate');
-        
-        const startKey = typeof toDateKey === 'function' ? toDateKey(startFilter) : startFilter;
-        const endKey = typeof toDateKey === 'function' ? toDateKey(endFilter) : endFilter;
-        
-        const filtered = allRows.filter(r => {
-            const planNo = String(r.planNo ?? r['Plan No'] ?? '').trim().toLowerCase();
-            const route = String(r.route ?? r['Route Name'] ?? '').trim().toUpperCase();
-            const driver = String(r.driver ?? r.Driver ?? '').trim().toUpperCase();
-            const rawStart = r.startDate ?? r['Start Date'] ?? r.Date ?? '';
-            
-            if (planQuery && !planNo.includes(planQuery)) return false;
-            if (routeSel !== 'ALL' && route !== routeSel) return false;
-            if (driverSel !== 'ALL' && driver !== driverSel) return false;
-            
-            if (startKey || endKey) {
-                const rowKey = typeof toDateKey === 'function' ?
-                    toDateKey(rawStart) :
-                    (typeof extractDateInputVal === 'function' ? extractDateInputVal(rawStart) : '');
-                if (!rowKey) return false;
-                if (startKey && rowKey < startKey) return false;
-                if (endKey && rowKey > endKey) return false;
-            }
-            return true;
-        });
-        
-        const sorted = typeof sortPlanPerformanceRows === 'function' ?
-            sortPlanPerformanceRows(filtered) :
-            filtered;
-        
-        renderPlanPerformanceTable(sorted);
-    } catch (err) {
-        console.error('Plan Performance filter/load failed:', err);
-        tbody.innerHTML = `<tr><td colspan="15" class="text-center py-8 text-rose-400">Failed to load plans: ${err.message}</td></tr>`;
-    }
-}
-
-async function initPlanPerformance() {
-    const tbody = document.getElementById('planPerformanceTableBody');
-    if (tbody) {
-       tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-blue-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Loading performance data...</td></tr>`;
-}
-    
-    if (!Array.isArray(globalScheduleSummaryData) || globalScheduleSummaryData.length === 0) {
-        if (typeof loadScheduleSummaryData === 'function') {
+        const needsSchedule = forceReload || !Array.isArray(globalScheduleSummaryData) || globalScheduleSummaryData.length === 0;
+        if (needsSchedule && typeof loadScheduleSummaryData === 'function') {
             await loadScheduleSummaryData();
         }
+        
+        const attendanceRef = (typeof allAttendanceRecords !== 'undefined') ?
+            allAttendanceRecords :
+            window.allAttendanceRecords;
+        const needsAttendance = forceReload || !Array.isArray(attendanceRef) || attendanceRef.length === 0;
+        if (needsAttendance && typeof loadAttendanceData === 'function') {
+            await loadAttendanceData();
+        }
+        
+        perfSortState = { startDateDir: 'desc', planNoDir: 'asc' };
+        applyPlanPerformanceFilters();
+    } catch (err) {
+        console.error('initPlanPerformance failed:', err);
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="15" class="text-center py-8 text-rose-400">Failed to reload performance data: ${err.message}</td></tr>`;
+        }
+    } finally {
+        isInitPlanPerformanceRunning = false;
     }
-    
-    perfSortState = { startDateDir: 'desc', planNoDir: 'asc' };
-    applyPlanPerformanceFilters();
 }
-
 
 
 function renderPlanPerformanceTable(rows) {
-    const tbody = document.getElementById('planPerformanceTableBody');
-    if (!tbody) return;
-    
-    const totalInvoices = rows.reduce((s, r) => s + r.invoiceCount, 0);
-    const totalLocations = rows.reduce((s, r) => s + r.locationCount, 0);
-    const totalHours = rows.reduce((s, r) => s + r.totalHours, 0);
-    
-    document.getElementById('perfStatPlans').textContent = rows.length;
-    document.getElementById('perfStatInvoices').textContent = totalInvoices;
-    document.getElementById('perfStatLocations').textContent = totalLocations;
-    document.getElementById('perfStatHours').textContent = `${totalHours.toFixed(2)} h`;
-    
-    if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="15" class="text-center py-8 text-slate-400">No matching plans found.</td></tr>`;
-        return;
-    }
-    
-    tbody.innerHTML = rows.map(r => `
-        <tr class="hover:bg-slate-300 dark:hover:bg-slate-800 dark:bg-gray-900 transition">
-            <td class="py-2.5 px-3 font-bold text-black dark:text-gray-300">${r.planNo || '-'}</td>
-            <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${formatCustomDateTime(r.startDate) || '-'}</td>
-            <td class="py-2.5 px-3 font-bold text-blue-600 dark:text-blue-400">${r.route || '-'}</td>
-            <td class="py-2.5 px-3">${r.driver || '-'}</td>
-            <td class="py-2.5 px-3 dark:text-slate-300">${r.helper || '-'}</td>
-            <td class="py-2.5 px-3 font-mono">${r.lorry || '-'}</td>
-            <td class="py-2.5 px-3 font-mono">${formatCustomDateTime(r.endDate) || '-'}</td>
-            <td class="py-2.5 px-3 font-mono text-yellow-700 dark:text-yellow-200 ">${formatCustomTime(r.startTime) || '-'}</td>
-            <td class="py-2.5 px-3 font-mono text-rose-700 dark:text-rose-300">${formatCustomTime(r.endTime) || '-'}</td>
-            <td class="py-2.5 px-3 text-right font-mono font-extrabold text-orange-600 dark:text-orange-400">${r.totalHours.toFixed(2)}</td>
-            <td class="py-2.5 px-3 text-center font-bold">${r.invoiceCount}</td>
-            <td class="py-2.5 px-3 text-center font-bold text-blue-600 dark:text-blue-400">${r.locationCount}</td>
-            <td class="py-2.5 px-3 text-right font-mono">${r.gsmKm || '-'}</td>
-            <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${r.totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            <td class="py-2.5 px-3 text-xs text-gray-600 dark:text-gray-300">${r.specialNote || '-'}</td>
-        </tr>
-    `).join('');
+  const tbody = document.getElementById('planPerformanceTableBody');
+  if (!tbody) return;
+
+  const totalInvoices = rows.reduce((s, r) => s + r.invoiceCount, 0);
+  const totalLocations = rows.reduce((s, r) => s + r.locationCount, 0);
+  const totalHours = rows.reduce((s, r) => s + r.totalHours, 0);
+
+  setElText('perfStatPlans', rows.length);
+  setElText('perfStatInvoices', totalInvoices);
+  setElText('perfStatLocations', totalLocations);
+  setElText('perfStatHours', `${totalHours.toFixed(2)} h`);
+
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="15" class="text-center py-8 text-slate-400">No matching plans found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map(r => `
+    <tr class="hover:bg-slate-300 dark:hover:bg-slate-800 dark:bg-gray-900 transition">
+      <td class="py-2.5 px-3 font-bold text-black dark:text-gray-300">${r.planNo || '-'}</td>
+      <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${formatCustomDateTime(r.startDate) || '-'}</td>
+      <td class="py-2.5 px-3 font-bold text-blue-600 dark:text-blue-400">${r.route || '-'}</td>
+      <td class="py-2.5 px-3">${r.driver || '-'}</td>
+      <td class="py-2.5 px-3 dark:text-slate-300">${r.helper || '-'}</td>
+      <td class="py-2.5 px-3 font-mono">${r.lorry || '-'}</td>
+      <td class="py-2.5 px-3 font-mono">${formatCustomDateTime(r.endDate) || '-'}</td>
+      <td class="py-2.5 px-3 font-mono text-yellow-700 dark:text-yellow-200">${formatCustomTime(r.startTime) || '-'}</td>
+      <td class="py-2.5 px-3 font-mono text-rose-700 dark:text-rose-300">${formatCustomTime(r.endTime) || '-'}</td>
+      <td class="py-2.5 px-3 text-right font-mono font-extrabold text-orange-600 dark:text-orange-400" title="Source: ${r.hoursSource}">${r.totalHours.toFixed(2)}</td>
+      <td class="py-2.5 px-3 text-center font-bold">${r.invoiceCount}</td>
+      <td class="py-2.5 px-3 text-center font-bold text-blue-600 dark:text-blue-400">${r.locationCount}</td>
+      <td class="py-2.5 px-3 text-right font-mono">${r.gsmKm || '-'}</td>
+      <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${r.totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+      <td class="py-2.5 px-3 text-xs text-gray-600 dark:text-gray-300">${r.specialNote || '-'}</td>
+    </tr>
+  `).join('');
 }
 
+let isInitPlanPerformanceRunning = false;
 
-
-
-
-function reloadPlanPerformance() {
+async function reloadPlanPerformance() {
+    const btn = document.getElementById('reloadPerfBtn'); // optional button ID if you have one
+    if (btn) btn.disabled = true;
+    
     ['perfFilterPlanNo', 'perfFilterStartDate', 'perfFilterEndDate'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
     });
+    
     const r = document.getElementById('perfFilterRoute');
     const d = document.getElementById('perfFilterDriver');
     if (r) r.value = 'ALL';
     if (d) d.value = 'ALL';
-    initPlanPerformance();
+    
+    try {
+        await initPlanPerformance({ forceReload: true });
+    } finally {
+        if (btn) btn.disabled = false;
+    }
 }
+
+
+function reloadPlanPerformance2() {
+    ['perfFilterPlanNo', 'perfFilterStartDate', 'perfFilterEndDate'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    
+    const r = document.getElementById('perfFilterRoute');
+    const d = document.getElementById('perfFilterDriver');
+    if (r) r.value = 'ALL';
+    if (d) d.value = 'ALL';
+    
+    if (typeof perfSortState !== 'undefined') {
+        perfSortState = { startDateDir: 'desc', planNoDir: 'asc' };
+    }
+    
+    if (typeof applyPlanPerformanceFilters === 'function') {
+        applyPlanPerformanceFilters();
+    }
+}
+
 
 function formatTimeDisplay(val) {
   const hrs = parseTimeToDecimalHours(val);
