@@ -7432,236 +7432,278 @@ function calculatePlanTotalHours(planNo, startDateIso, endDateIso, startTime, en
   };
 }
 
-async function initPlanPerformance() {
-  const tbody = document.getElementById('planPerformanceTableBody');
-  if (tbody) {
-    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-blue-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Loading performance data...</td></tr>`;
-  }
-  
-  // Ensure Schedule Summary and Attendance are loaded
-  const tasks = [];
-  if (!globalScheduleSummaryData || globalScheduleSummaryData.length === 0) {
-    tasks.push(
-      fetch(`${API_URL}?action=getDeliveryScheduleSummary&_t=${Date.now()}`)
-      .then(r => r.json())
-      .then(res => {
-        if (res.status === 'success' && res.scheduleSummary) {
-          globalScheduleSummaryData = res.scheduleSummary;
-        }
-      })
-      .catch(e => console.warn('Schedule load error:', e))
-    );
-  }
-  if (!allAttendanceRecords || allAttendanceRecords.length === 0) {
-    tasks.push(loadAttendanceData());
-  }
-  if (tasks.length > 0) await Promise.all(tasks);
-  
-  // Populate Route & Driver dropdowns
-  const routeSet = new Set();
-  const driverSet = new Set();
-  
-  (globalScheduleSummaryData || []).forEach(s => {
-    if (s['Route Name']) routeSet.add(String(s['Route Name']).trim());
-    if (s.Driver) driverSet.add(String(s.Driver).trim());
-  });
-  Object.keys(cachedDeliveryPlans || {}).forEach(pNo => {
-    const items = cachedDeliveryPlans[pNo] || [];
-    if (items.routeName) routeSet.add(String(items.routeName).trim());
-  });
-  
-  const routeSel = document.getElementById('perfFilterRoute');
-  const driverSel = document.getElementById('perfFilterDriver');
-  if (routeSel) {
-    routeSel.innerHTML = '<option value="ALL">All Routes</option>' +
-      Array.from(routeSet).sort().map(r => `<option value="${r}">${r}</option>`).join('');
-  }
-  if (driverSel) {
-    driverSel.innerHTML = '<option value="ALL">All Drivers</option>' +
-      Array.from(driverSet).sort().map(d => `<option value="${d}">${d}</option>`).join('');
-  }
-  
-  applyPlanPerformanceFilters();
-}
-
-async function reloadPlanPerformance() {
-  document.getElementById('perfFilterPlanNo').value = '';
-  document.getElementById('perfFilterRoute').value = 'ALL';
-  document.getElementById('perfFilterDriver').value = 'ALL';
-  document.getElementById('perfFilterStartDate').value = '';
-  document.getElementById('perfFilterEndDate').value = '';
-  globalScheduleSummaryData = [];
-  allAttendanceRecords = [];
-  await fetchAllData(true);
-  await initPlanPerformance();
-}
-
-function buildPlanPerformanceRows() {
-  const planNosSet = new Set(Object.keys(cachedDeliveryPlans || {}));
-  const scheduleMap = {};
-  
-  (globalScheduleSummaryData || []).forEach(s => {
-    const pNo = String(s.No || s.planNo || '').trim();
-    if (pNo) {
-      planNosSet.add(pNo);
-      scheduleMap[pNo] = s;
-    }
-  });
-  
-  return Array.from(planNosSet)
-    .sort((a, b) => String(b).localeCompare(String(a), undefined, { numeric: true, sensitivity: 'base' }))
-    .map(planNo => {
-      const items = cachedDeliveryPlans[planNo] || [];
-      const sched = scheduleMap[planNo] || {};
-      
-      const route = String(sched['Route Name'] || items.routeName || items[0]?.['Route Name'] || '-').trim();
-      const driver = String(sched.Driver || sched.driver || '-').trim();
-      const helper = String(sched.Helper || sched.helper || '-').trim();
-      const lorry = String(sched.Lorry || sched.lorry || '-').trim();
-      
-      const rawStartDate = sched.Date || '';
-      const rawEndDate = sched['End Date'] || sched.Date || '';
-      const startDateIso = extractDateInputVal(rawStartDate);
-      const endDateIso = extractDateInputVal(rawEndDate);
-      
-      const noOfInvoices = items.length;
-      // Count unique locations (by Customer Name + Address)
-      const locationSet = new Set();
-      items.forEach(item => {
-        const key = String(item['Customer Name'] || item['Address'] || '').trim().toLowerCase();
-        if (key) locationSet.add(key);
-      });
-      const noOfLocations = locationSet.size;
-      
-      const { hours, source } = calculatePlanTotalHours(
-        planNo,
-        startDateIso,
-        endDateIso,
-        sched['Start Time'],
-        sched['End Time']
-      );
-      
-     const rawStartTime = sched['Start Time'] || sched.startTime || '';
-const rawEndTime = sched['End Time'] || sched.endTime || '';
-const specialNote = String(sched['Special Note'] || sched.specialNote || sched.Note || '-').trim();
-const rawGsmKm = String(sched['GSM KM'] ?? sched.gsmKm ?? '').trim();
-
-let totalValue = 0;
-items.forEach(item => {
-  const rawVal = item['Value'] ?? item['Invoice Value'] ?? item['Net Value'] ?? item['Total Value'] ?? item['Amount'] ?? 0;
-  const num = parseFloat(String(rawVal).replace(/[^0-9.-]/g, ''));
-  if (!isNaN(num)) totalValue += num;
-});
-// Fallback if total value is stored directly on the schedule row
-if (totalValue === 0 && (sched['Total Value'] || sched['Value'])) {
-  const num = parseFloat(String(sched['Total Value'] || sched['Value']).replace(/[^0-9.-]/g, ''));
-  if (!isNaN(num)) totalValue = num;
-}
-
-
-return {
-  planNo,
-  route,
-  driver,
-  helper,
-  lorry,
-  startDateDisplay: formatCustomDateTime(rawStartDate) || '-',
-  endDateDisplay: formatCustomDateTime(rawEndDate) || '-',
-  startTime: formatTimeDisplay(rawStartTime),
-  endTime: formatTimeDisplay(rawEndTime),
-  specialNote: specialNote || '-',
-  gsmKm: rawGsmKm,
-  totalValue,
-  startDateIso,
-  endDateIso,
-  totalHours: hours,
-  hoursSource: source,
-  noOfInvoices,
-  noOfLocations
+let perfSortState = {
+    startDateDir: 'desc', // 'desc' = Z to A (newest first)
+    planNoDir: 'asc' // 'asc'  = A to Z (tie-breaker)
 };
 
+function getPerfStartDateMs(row) {
+    const iso = extractDateInputVal(row['Start Date'] || row.Date || row['End Date'] || '');
+    if (iso) {
+        const t = Date.parse(`${iso}T00:00:00`);
+        if (!Number.isNaN(t)) return t;
+    }
+    const parsed = parseSheetDate(row['Start Date'] || row.Date || '');
+    return parsed ? parsed.getTime() : -Infinity;
+}
+
+function comparePlanNoAsc(a, b) {
+    const planA = String(a['Plan No'] || a.No || a.planNo || '').trim();
+    const planB = String(b['Plan No'] || b.No || b.planNo || '').trim();
+    return planA.localeCompare(planB, undefined, { numeric: true, sensitivity: 'base' });
+}
+
+function sortPlanPerformanceRows(rows) {
+    const dateFactor = perfSortState.startDateDir === 'desc' ? -1 : 1;
+    const planFactor = perfSortState.planNoDir === 'asc' ? 1 : -1;
+    
+    return [...rows].sort((a, b) => {
+        const dateDiff = (getPerfStartDateMs(a) - getPerfStartDateMs(b)) * dateFactor;
+        if (dateDiff !== 0) return dateDiff;
+        return comparePlanNoAsc(a, b) * planFactor;
     });
 }
 
+function togglePlanPerformanceSort(field) {
+    if (field === 'startDate') {
+        perfSortState.startDateDir = perfSortState.startDateDir === 'desc' ? 'asc' : 'desc';
+    } else if (field === 'planNo') {
+        perfSortState.planNoDir = perfSortState.planNoDir === 'asc' ? 'desc' : 'asc';
+    }
+    applyPlanPerformanceFilters();
+}
+
+function buildPlanPerformanceRows() {
+    const baseRows = (Array.isArray(globalScheduleSummaryData) && globalScheduleSummaryData.length > 0) ?
+        globalScheduleSummaryData :
+        (Array.isArray(lastScheduleData) ? lastScheduleData : []);
+    
+    const byPlan = new Map();
+    
+    baseRows.forEach(row => {
+        const planNo = String(row['Plan No'] || row.No || row.planNo || '').trim();
+        const planItems = planNo && cachedDeliveryPlans ? (cachedDeliveryPlans[planNo] || []) : [];
+        const uniqueLocations = new Set(
+            planItems.map(i => `${i['Customer Name'] || ''}|${i['Address'] || ''}`.trim()).filter(Boolean)
+        ).size;
+        
+        byPlan.set(planNo || Math.random().toString(36).slice(2), {
+            planNo,
+            startDate: row['Start Date'] || row.Date || '',
+            endDate: row['End Date'] || '',
+            route: String(row['Route Name'] || planItems.routeName || '').trim(),
+            driver: String(row.Driver || '').trim(),
+            helper: String(row.Helper || '').trim(),
+            lorry: String(row.Lorry || '').trim(),
+            startTime: row['Start Time'] || '',
+            endTime: row['End Time'] || '',
+            totalHours: Number(row['Total Hours'] || 0) || 0,
+            invoiceCount: planItems.length || Number(row['No of Invoice'] || 0) || 0,
+            locationCount: uniqueLocations || Number(row['No of Locations'] || 0) || 0,
+            gsmKm: row['GSM KM'] || '',
+            totalValue: getSchedulePlanTotalValue(row),
+            specialNote: row['Special Note'] || ''
+        });
+    });
+    
+    return Array.from(byPlan.values());
+}
+
+function populatePlanPerformanceFilters(rows) {
+    const routesSet = new Set();
+    const driversSet = new Set();
+    rows.forEach(r => {
+        if (r.route) routesSet.add(r.route);
+        if (r.driver) driversSet.add(r.driver);
+    });
+    
+    const routeEl = document.getElementById('perfFilterRoute');
+    const driverEl = document.getElementById('perfFilterDriver');
+    const prevRoute = routeEl?.value || 'ALL';
+    const prevDriver = driverEl?.value || 'ALL';
+    
+    if (routeEl) {
+        routeEl.innerHTML = '<option value="ALL">All Routes</option>' +
+            Array.from(routesSet).sort().map(v => `<option value="${v}">${v}</option>`).join('');
+        routeEl.value = routesSet.has(prevRoute) ? prevRoute : 'ALL';
+    }
+    if (driverEl) {
+        driverEl.innerHTML = '<option value="ALL">All Drivers</option>' +
+            Array.from(driversSet).sort().map(v => `<option value="${v}">${v}</option>`).join('');
+        driverEl.value = driversSet.has(prevDriver) ? prevDriver : 'ALL';
+    }
+}
+
+
+
+
+
+
+function toDateKey(val) {
+    if (!val) return '';
+    if (typeof extractDateInputVal === 'function') {
+        const extracted = extractDateInputVal(val);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(extracted)) return extracted;
+    }
+    if (val instanceof Date && !Number.isNaN(val.getTime())) {
+        return val.toISOString().slice(0, 10);
+    }
+    const str = String(val).trim();
+    const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (isoMatch) return isoMatch[1];
+    
+    // Handles DD/MM/YYYY or DD-MM-YYYY (common in Sri Lanka / Sheet exports)
+    const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (dmyMatch) {
+        const [, d, m, y] = dmyMatch;
+        return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    }
+    
+    const parsed = new Date(str);
+    return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+}
+
+
+
+function getElValue(id, fallback = '') {
+    const el = document.getElementById(id);
+    return el ? el.value : fallback;
+}
+
+function setElText(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+}
 
 function applyPlanPerformanceFilters() {
-  const planQ = (document.getElementById('perfFilterPlanNo')?.value || '').trim().toLowerCase();
-  const routeF = document.getElementById('perfFilterRoute')?.value || 'ALL';
-  const driverF = document.getElementById('perfFilterDriver')?.value || 'ALL';
-  const startF = document.getElementById('perfFilterStartDate')?.value || ''; // YYYY-MM-DD
-  const endF = document.getElementById('perfFilterEndDate')?.value || ''; // YYYY-MM-DD
-  
-  const rows = buildPlanPerformanceRows().filter(r => {
-    if (planQ && !String(r.planNo).toLowerCase().includes(planQ)) return false;
-    if (routeF !== 'ALL' && r.route !== routeF) return false;
-    if (driverF !== 'ALL' && r.driver !== driverF) return false;
-    
-    const rowStart = r.startDateIso || r.endDateIso || '';
-    const rowEnd = r.endDateIso || r.startDateIso || '';
-    
-    if (startF || endF) {
-      if (!rowStart && !rowEnd) return false;
-      // Overlap check: [rowStart, rowEnd] intersects [startF, endF]
-      if (startF && rowEnd && rowEnd < startF) return false;
-      if (endF && rowStart && rowStart > endF) return false;
+    const tbody = document.getElementById('planPerformanceTableBody');
+    if (!tbody) {
+        console.warn('Missing #planPerformanceTableBody');
+        return;
     }
-    return true;
-  });
-  
-  
-  const totalInv = rows.reduce((s, r) => s + r.noOfInvoices, 0);
-  const totalLoc = rows.reduce((s, r) => s + r.noOfLocations, 0);
-  const totalHrs = rows.reduce((s, r) => s + r.totalHours, 0);
-  
-  document.getElementById('perfStatPlans').textContent = rows.length;
-  document.getElementById('perfStatInvoices').textContent = totalInv;
-  document.getElementById('perfStatLocations').textContent = totalLoc;
-  document.getElementById('perfStatHours').textContent = totalHrs.toFixed(2) + ' h';
-  
-  const tbody = document.getElementById('planPerformanceTableBody');
-  if (rows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-slate-400">No plans match your filter criteria.</td></tr>`;
-    return;
-  }
-  
-  tbody.innerHTML = rows.map(r => {
-    const hrsBadge = r.hoursSource === 'attendance' ?
-      `<span class="text-[9px] ml-1 px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-500 font-bold" title="Summed from Attendance remarks">ATT</span>` :
-      (r.hoursSource === 'no-match' ?
-        `<span class="text-[9px] ml-1 px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 font-bold" title="Multi-day plan: no matching Attendance remark found">0 ATT</span>` :
-        '');
     
-    const gsmVal = r.gsmKm && r.gsmKm !== '-'
-? `${r.gsmKm.replace(/\s*km$/i, '')}<span class="text-gray-400">.</span><span class="text-gray-400">km</span>`
-: '-';
+    try {
+        const allRows = typeof buildPlanPerformanceRows === 'function' ?
+            buildPlanPerformanceRows() :
+            (Array.isArray(globalScheduleSummaryData) ? globalScheduleSummaryData : []);
+        
+        if (typeof populatePlanPerformanceFilters === 'function') {
+            populatePlanPerformanceFilters(allRows);
+        }
+        
+        const planQuery = getElValue('perfFilterPlanNo').trim().toLowerCase();
+        const routeSel = getElValue('perfFilterRoute', 'ALL').trim().toUpperCase();
+        const driverSel = getElValue('perfFilterDriver', 'ALL').trim().toUpperCase();
+        const startFilter = getElValue('perfFilterStartDate');
+        const endFilter = getElValue('perfFilterEndDate');
+        
+        const startKey = typeof toDateKey === 'function' ? toDateKey(startFilter) : startFilter;
+        const endKey = typeof toDateKey === 'function' ? toDateKey(endFilter) : endFilter;
+        
+        const filtered = allRows.filter(r => {
+            const planNo = String(r.planNo ?? r['Plan No'] ?? '').trim().toLowerCase();
+            const route = String(r.route ?? r['Route Name'] ?? '').trim().toUpperCase();
+            const driver = String(r.driver ?? r.Driver ?? '').trim().toUpperCase();
+            const rawStart = r.startDate ?? r['Start Date'] ?? r.Date ?? '';
+            
+            if (planQuery && !planNo.includes(planQuery)) return false;
+            if (routeSel !== 'ALL' && route !== routeSel) return false;
+            if (driverSel !== 'ALL' && driver !== driverSel) return false;
+            
+            if (startKey || endKey) {
+                const rowKey = typeof toDateKey === 'function' ?
+                    toDateKey(rawStart) :
+                    (typeof extractDateInputVal === 'function' ? extractDateInputVal(rawStart) : '');
+                if (!rowKey) return false;
+                if (startKey && rowKey < startKey) return false;
+                if (endKey && rowKey > endKey) return false;
+            }
+            return true;
+        });
+        
+        const sorted = typeof sortPlanPerformanceRows === 'function' ?
+            sortPlanPerformanceRows(filtered) :
+            filtered;
+        
+        renderPlanPerformanceTable(sorted);
+    } catch (err) {
+        console.error('Plan Performance filter/load failed:', err);
+        tbody.innerHTML = `<tr><td colspan="15" class="text-center py-8 text-rose-400">Failed to load plans: ${err.message}</td></tr>`;
+    }
+}
 
-const valueDisplay = r.totalValue > 0 ?
-  r.totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) :
-  '-';
-
-return `
-<tr class="hover:bg-slate-50 dark:hover:bg-gray-800 dark:bg-gray-900 transition">
-  <td class="py-3 px-3 font-bold text-black dark:text-gray-300">${r.planNo}</td>
-  <td class="py-3 px-3 text-slate-600 dark:text-slate-300">${r.startDateDisplay}</td>
-  <td class="py-3 px-3 font-bold text-blue-600 dark:text-blue-400">${r.route}</td>
-  <td class="py-3 px-3">${r.driver}</td>
-  <td class="py-3 px-3">${r.helper}</td>
-  <td class="py-3 px-3 font-mono font-bold">${r.lorry}</td>
-  <td class="py-3 px-3 font-mono">${r.endDateDisplay}</td>
-  <td class="py-3 px-3 font-mono text-yellow-700 dark:text-yellow-200 ">${r.startTime}</td>
-  <td class="py-3 px-3 font-mono text-rose-700 dark:text-rose-300 ">${r.endTime}</td>
-  <td class="py-3 px-3 text-right font-mono font-extrabold text-orange-600 dark:text-orange-400">
-    ${r.totalHours.toFixed(2)} hrs${hrsBadge}
-  </td>
-  <td class="py-3 px-3 text-center font-bold">${r.noOfInvoices}</td>
-  <td class="py-3 px-3 text-center font-bold text-blue-600 dark:text-blue-400">${r.noOfLocations}</td>
-  <td class="py-3 px-3 text-right font-mono whitespace-nowrap">${gsmVal}</td>
-  <td class="py-3 px-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${valueDisplay}</td>
-  <td class="py-3 px-3 text-xs text-gray-600 dark:text-gray-300">${r.specialNote}</td>
-</tr>`;
-  }).join('');
+async function initPlanPerformance() {
+    const tbody = document.getElementById('planPerformanceTableBody');
+    if (tbody) {
+       tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-blue-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Loading performance data...</td></tr>`;
 }
     
+    if (!Array.isArray(globalScheduleSummaryData) || globalScheduleSummaryData.length === 0) {
+        if (typeof loadScheduleSummaryData === 'function') {
+            await loadScheduleSummaryData();
+        }
+    }
+    
+    perfSortState = { startDateDir: 'desc', planNoDir: 'asc' };
+    applyPlanPerformanceFilters();
+}
+
+
+
+function renderPlanPerformanceTable(rows) {
+    const tbody = document.getElementById('planPerformanceTableBody');
+    if (!tbody) return;
+    
+    const totalInvoices = rows.reduce((s, r) => s + r.invoiceCount, 0);
+    const totalLocations = rows.reduce((s, r) => s + r.locationCount, 0);
+    const totalHours = rows.reduce((s, r) => s + r.totalHours, 0);
+    
+    document.getElementById('perfStatPlans').textContent = rows.length;
+    document.getElementById('perfStatInvoices').textContent = totalInvoices;
+    document.getElementById('perfStatLocations').textContent = totalLocations;
+    document.getElementById('perfStatHours').textContent = `${totalHours.toFixed(2)} h`;
+    
+    if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="15" class="text-center py-8 text-slate-400">No matching plans found.</td></tr>`;
+        return;
+    }
+    
+    tbody.innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-300 dark:hover:bg-slate-800 dark:bg-gray-900 transition">
+            <td class="py-2.5 px-3 font-bold text-black dark:text-gray-300">${r.planNo || '-'}</td>
+            <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${formatCustomDateTime(r.startDate) || '-'}</td>
+            <td class="py-2.5 px-3 font-bold text-blue-600 dark:text-blue-400">${r.route || '-'}</td>
+            <td class="py-2.5 px-3">${r.driver || '-'}</td>
+            <td class="py-2.5 px-3 dark:text-slate-300">${r.helper || '-'}</td>
+            <td class="py-2.5 px-3 font-mono">${r.lorry || '-'}</td>
+            <td class="py-2.5 px-3 font-mono">${formatCustomDateTime(r.endDate) || '-'}</td>
+            <td class="py-2.5 px-3 font-mono text-yellow-700 dark:text-yellow-200 ">${formatCustomTime(r.startTime) || '-'}</td>
+            <td class="py-2.5 px-3 font-mono text-rose-700 dark:text-rose-300">${formatCustomTime(r.endTime) || '-'}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-extrabold text-orange-600 dark:text-orange-400">${r.totalHours.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-center font-bold">${r.invoiceCount}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-blue-600 dark:text-blue-400">${r.locationCount}</td>
+            <td class="py-2.5 px-3 text-right font-mono">${r.gsmKm || '-'}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${r.totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td class="py-2.5 px-3 text-xs text-gray-600 dark:text-gray-300">${r.specialNote || '-'}</td>
+        </tr>
+    `).join('');
+}
+
+
+
+
+
+function reloadPlanPerformance() {
+    ['perfFilterPlanNo', 'perfFilterStartDate', 'perfFilterEndDate'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    const r = document.getElementById('perfFilterRoute');
+    const d = document.getElementById('perfFilterDriver');
+    if (r) r.value = 'ALL';
+    if (d) d.value = 'ALL';
+    initPlanPerformance();
+}
 
 function formatTimeDisplay(val) {
   const hrs = parseTimeToDecimalHours(val);
