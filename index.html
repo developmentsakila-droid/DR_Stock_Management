@@ -6302,14 +6302,14 @@ async function updateMaintenanceStatus(noRequest, newStatus) {
     if (awaitingCount > 0) {
         badges.push(`
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white shadow-sm flex items-center gap-1 animate-pulse">
-                <i class="fa-solid fa-clock text-[9px]"></i> ${awaitingCount} Awaiting
+                <i class="fa-solid fa-clock text-[9px]"></i> ${awaitingCount} 
             </span>
         `);
     }
     if (inProgressCount > 0) {
         badges.push(`
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950 shadow-sm flex items-center gap-1">
-                <i class="fa-solid fa-wrench text-[9px]"></i> ${inProgressCount} In Progress
+                <i class="fa-solid fa-wrench text-[9px]"></i> ${inProgressCount} 
             </span>
         `);
     }
