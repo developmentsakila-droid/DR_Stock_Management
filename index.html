@@ -835,7 +835,7 @@
                         <th class="py-3 px-2 text-center">No of Locations</th>
                         <th class="py-3 px-3 text-right whitespace-nowrap">GSM KM</th>
                         <th class="py-3 px-3 text-right whitespace-nowrap">Total Value</th>
-                        
+                        <th class="py-3 px-3 text-center whitespace-nowrap text-indigo-500">Score</th>
 <th class="py-3 px-3 text-left whitespace-nowrap">Special Note</th>
                     </tr>
                 </thead>
@@ -7851,41 +7851,59 @@ async function initPlanPerformance(options = {}) {
 function renderPlanPerformanceTable(rows) {
   const tbody = document.getElementById('planPerformanceTableBody');
   if (!tbody) return;
-
-  const totalInvoices = rows.reduce((s, r) => s + r.invoiceCount, 0);
-  const totalLocations = rows.reduce((s, r) => s + r.locationCount, 0);
-  const totalHours = rows.reduce((s, r) => s + r.totalHours, 0);
-
-  setElText('perfStatPlans', String(rows.length).padStart(3, '0'));
+  
+  const safeRows = Array.isArray(rows) ? rows : [];
+  
+  const totalInvoices = safeRows.reduce((s, r) => s + (Number(r.invoiceCount) || 0), 0);
+  const totalLocations = safeRows.reduce((s, r) => s + (Number(r.locationCount) || 0), 0);
+  const totalHours = safeRows.reduce((s, r) => s + (Number(r.totalHours) || 0), 0);
+  
+  setElText('perfStatPlans', String(safeRows.length).padStart(3, '0'));
   setElText('perfStatInvoices', totalInvoices);
   setElText('perfStatLocations', totalLocations);
   setElText('perfStatHours', `${totalHours.toFixed(2)} h`);
-
-  if (rows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="15" class="text-center py-8 text-slate-400">No matching plans found.</td></tr>`;
+  
+  if (safeRows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="16" class="text-center py-8 text-slate-400">No matching plans found.</td></tr>`;
     return;
   }
-
-  tbody.innerHTML = rows.map(r => `
-    <tr class="hover:bg-slate-300 dark:hover:bg-slate-800 dark:bg-gray-900 transition">
-      <td class="py-2.5 px-3 font-bold text-black dark:text-gray-300">${r.planNo || '-'}</td>
-      <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${formatCustomDateTime(r.startDate) || '-'}</td>
-      <td class="py-2.5 px-3 font-bold text-blue-600 dark:text-blue-400">${r.route || '-'}</td>
-      <td class="py-2.5 px-3">${r.driver || '-'}</td>
-      <td class="py-2.5 px-3 dark:text-slate-300">${r.helper || '-'}</td>
-      <td class="py-2.5 px-3 font-mono">${r.lorry || '-'}</td>
-      <td class="py-2.5 px-3 font-mono">${formatCustomDateTime(r.endDate) || '-'}</td>
-      <td class="py-2.5 px-3 font-mono text-yellow-700 dark:text-yellow-200">${formatCustomTime(r.startTime) || '-'}</td>
-      <td class="py-2.5 px-3 font-mono text-rose-700 dark:text-rose-300">${formatCustomTime(r.endTime) || '-'}</td>
-      <td class="py-2.5 px-3 text-right font-mono font-extrabold text-orange-600 dark:text-orange-400" title="Source: ${r.hoursSource}">${r.totalHours.toFixed(2)}</td>
-      <td class="py-2.5 px-3 text-center font-bold">${r.invoiceCount}</td>
-      <td class="py-2.5 px-3 text-center font-bold text-blue-600 dark:text-blue-400">${r.locationCount}</td>
-      <td class="py-2.5 px-3 text-right font-mono">${r.gsmKm || '-'}</td>
-      <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${r.totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-      <td class="py-2.5 px-3 text-xs text-gray-600 dark:text-gray-300">${r.specialNote || '-'}</td>
-    </tr>
-  `).join('');
+  
+  tbody.innerHTML = safeRows.map(r => {
+    const val = Number(r.totalValue) || 0;
+    const inv = Number(r.invoiceCount) || 0;
+    const loc = Number(r.locationCount) || 0;
+    const hrs = Number(r.totalHours) || 0;
+    const km = Number(r.gsmKm) || 0;
+    
+    const perf = calculatePlanDriverScore(val, inv, loc, hrs, km);
+    
+    return `
+      <tr class="hover:bg-slate-300 dark:hover:bg-slate-800 dark:bg-gray-900 transition">
+        <td class="py-2.5 px-3 font-bold text-black dark:text-gray-300">${r.planNo || '-'}</td>
+        <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${formatCustomDateTime(r.startDate) || '-'}</td>
+        <td class="py-2.5 px-3 font-bold text-blue-600 dark:text-blue-400">${r.route || '-'}</td>
+        <td class="py-2.5 px-3">${r.driver || '-'}</td>
+        <td class="py-2.5 px-3 dark:text-slate-300">${r.helper || '-'}</td>
+        <td class="py-2.5 px-3 font-mono">${r.lorry || '-'}</td>
+        <td class="py-2.5 px-3 font-mono">${formatCustomDateTime(r.endDate) || '-'}</td>
+        <td class="py-2.5 px-3 font-mono text-yellow-700 dark:text-yellow-200">${formatCustomTime(r.startTime) || '-'}</td>
+        <td class="py-2.5 px-3 font-mono text-rose-700 dark:text-rose-300">${formatCustomTime(r.endTime) || '-'}</td>
+        <td class="py-2.5 px-3 text-right font-mono font-extrabold text-orange-600 dark:text-orange-400" title="Source: ${r.hoursSource || ''}">${hrs.toFixed(2)}</td>
+        <td class="py-2.5 px-3 text-center font-bold">${inv}</td>
+        <td class="py-2.5 px-3 text-center font-bold text-blue-600 dark:text-blue-400">${loc}</td>
+        <td class="py-2.5 px-3 text-right font-mono">${r.gsmKm || '-'}</td>
+        <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+        <td class="py-3 px-3 text-center whitespace-nowrap">
+          <span title="${perf.tooltip}" class="inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-extrabold border ${perf.badgeClass}">
+            ${perf.score !== null ? perf.score + '%' : '-'}
+          </span>
+        </td>
+        <td class="py-2.5 px-3 text-xs text-gray-600 dark:text-gray-300">${r.specialNote || '-'}</td>
+      </tr>
+    `;
+  }).join('');
 }
+
 
 async function reloadPlanPerformance() {
   const btn = document.getElementById('reloadPerfBtn');
@@ -7925,6 +7943,61 @@ function reloadPlanPerformance2() {
     applyPlanPerformanceFilters();
   }
 }
+
+function calculatePlanDriverScore(totalValue, noOfInvoices, noOfLocations, totalHours, km, benchmarks) {
+    const val = Number(totalValue) || 0;
+    const inv = Number(noOfInvoices) || 0;
+    const loc = Number(noOfLocations) || 0;
+    const hrs = Number(totalHours) || 0;
+    const dist = Number(km) || 0;
+
+    // If hours or KM are missing, score cannot be fairly calculated yet
+    if (hrs <= 0 || dist <= 0) {
+        return {
+            score: null,
+            badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700',
+            tooltip: 'Missing Hours or KM'
+        };
+    }
+
+    const b = benchmarks || {
+        locPerHour: 2.5,     // Target locations covered per hour
+        valPerHour: 50000,   // Target invoice value (Rs.) per hour
+        valPerKm: 2000,      // Target invoice value (Rs.) per KM
+        locPerKm: 0.15       // Target locations per KM
+    };
+
+    const locPerHour = loc / hrs;
+    const valPerHour = val / hrs;
+    const valPerKm = val / dist;
+    const locPerKm = loc / dist;
+    const invPerLoc = loc > 0 ? (inv / loc) : 0;
+
+    const normLocPerHr = b.locPerHour > 0 ? Math.min(1, locPerHour / b.locPerHour) : 0;
+    const normValPerHr = b.valPerHour > 0 ? Math.min(1, valPerHour / b.valPerHour) : 0;
+    const normValPerKm = b.valPerKm > 0 ? Math.min(1, valPerKm / b.valPerKm) : 0;
+    const normLocPerKm = b.locPerKm > 0 ? Math.min(1, locPerKm / b.locPerKm) : 0;
+
+    const score = Number((
+        (normLocPerHr * 0.35 +
+         normValPerHr * 0.25 +
+         normValPerKm * 0.20 +
+         normLocPerKm * 0.20) * 100
+    ).toFixed(1));
+
+    let badgeClass = 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30';
+    if (score >= 80) {
+        badgeClass = 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30';
+    } else if (score >= 60) {
+        badgeClass = 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30';
+    }
+
+    const tooltip = `Loc/Hr: ${locPerHour.toFixed(2)} | Val/Hr: Rs.${valPerHour.toFixed(0)} | Val/KM: Rs.${valPerKm.toFixed(0)} | Loc/KM: ${locPerKm.toFixed(2)} | Inv/Loc: ${invPerLoc.toFixed(2)}`;
+
+    return { score, badgeClass, tooltip, locPerHour, valPerHour, valPerKm, locPerKm, invPerLoc };
+}
+
+
 
 function formatTimeDisplay(val) {
   const hrs = parseTimeToDecimalHours(val);
@@ -7974,6 +8047,8 @@ function downloadPlanPerformanceExcel() {
     return;
   }
 
+
+
   // Fallback: UTF-8 BOM CSV if SheetJS fails to load
   const escapeCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const csv = '\uFEFF' + [
@@ -7991,6 +8066,12 @@ function downloadPlanPerformanceExcel() {
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+
+
+
+
+
 </script>
 
 </body>
