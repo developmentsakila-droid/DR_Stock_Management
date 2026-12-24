@@ -2183,6 +2183,49 @@
 
 let adminDataLoaded = false;
 
+
+const OFFLINE_QUEUE_KEY = "warehouse_offline_queue_v1";
+
+function getOfflineQueue() {
+  try { return JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || "[]"); }
+  catch { return []; }
+}
+
+function enqueueOfflineAction(entry) {
+  const q = getOfflineQueue();
+  q.push({ queueId: `q-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, createdAt: Date.now(), ...entry });
+  localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q));
+}
+
+async function flushOfflineQueue(apiUrl) {
+  if (!navigator.onLine) return;
+  const q = getOfflineQueue();
+  const remaining = [];
+  
+  for (const item of q) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ payload: JSON.stringify(item.payload) }),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      const json = await res.json();
+      if (json.status !== "success" && json.status !== "duplicate") remaining.push(item);
+    } catch {
+      remaining.push(item);
+      break; // Stop draining if link drops mid-flush
+    }
+  }
+  localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
+}
+
+window.addEventListener("online", () => flushOfflineQueue(API_URL));
+
+
 function isAdminAccessUser() {
     const level = String(loggedInUser?.user_level || "").trim().toLowerCase();
     return Boolean(level && access_admin.includes(level));
@@ -3357,6 +3400,11 @@ function formatAndCheckDate(dateStr) {
     return { text: formattedText, isUrgent, isExpired, diffDays };
 }
 
+
+function formatAndCheckDate2(dateStr) {
+  return formatAndCheckDate(dateStr, { checkUrgent: false });
+}
+
 function renderVehicleGrid() {
     const grid = document.getElementById('vehicleGrid');
     const empty = document.getElementById('vehicleEmptyState');
@@ -3378,7 +3426,7 @@ function renderVehicleGrid() {
         const ins = formatAndCheckDate(v['Insurance']);
         const fit = formatAndCheckDate(v['Fitness']);
         const emi = formatAndCheckDate(v['Emission Test']);
-        const srv = formatAndCheckDate(v['Service Date']);
+        const srv = formatAndCheckDate2(v['Service Date']);
         
         const isRevenueOrInsuranceUrgent = Boolean(rev.isUrgent || ins.isUrgent);
         if (isRevenueOrInsuranceUrgent) {
@@ -3414,7 +3462,7 @@ function renderVehicleGrid() {
                     <p><strong>Fitness:</strong> <span class="${fit.isUrgent ? 'text-rose-600 dark:text-rose-400 font-extrabold' : ''}">${fit.text}</span></p>
                     <p><strong>Emission:</strong> <span class="${emi.isUrgent ? 'text-rose-600 dark:text-rose-400 font-extrabold' : ''}">${emi.text}</span></p>
                 </div>
-                <p class="pt-1 text-[11px] font-bold ${srv.isUrgent ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">Service Date: ${srv.text}</p>
+                <p class="pt-1 text-[11px] font-bold ${srv.isUrgent ? 'text-emerald-600 dark:text-emerald-400' : 'text-emerald-600 dark:text-emerald-400'}">Service Date: ${srv.text}</p>
                 <div class="flex items-center justify-end gap-2 pt-1">
                     <button onclick="openEditVehicleModal('${v.id}')" class="px-3 py-1.5 bg-slate-100 dark:bg-gray-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold shadow-sm"><i class="fa-solid fa-pen"></i> Edit</button>
                     <button onclick="deleteVehicle('${v.id}')" class="px-3 py-1.5 bg-gray-900 hover:bg-gray-700 text-rose-600 rounded-xl text-xs font-bold shadow-sm"><i class="fa-solid fa-trash"></i></button>
