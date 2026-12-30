@@ -370,35 +370,30 @@
          
          <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="moduleCardsGrid">
          <!-- NEW: Total Plan Summary Card -->
-<div id="card-total-plan-summary" onclick="switchTab('totalPlanSummary')" class="dashboard-card glass-card dark:bg-slate-900 border dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
-    <div class="w-18 h-12 rounded-2xl bg-emerald-800 text-white flex items-center justify-center text-xl font-bold border border-emerald-500/20">
-        <i class="fa-solid fa-file-invoice-dollar"></i>
-    </div>
-    <div class="space-y-1">
-        <h4 class="font-bold text-base text-slate-900 dark:text-white">Total Plan Summary</h4>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Search plan no, customer name, invoice no and route details.</p>
-    </div>
-</div>
+                  <div id="card-total-plan-summary" onclick="switchTab('totalPlanSummary')" class="dashboard-card glass-card dark:bg-slate-900 border dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
+                      <div class="w-18 h-12 rounded-2xl bg-emerald-800 text-white flex items-center justify-center text-xl font-bold border border-emerald-500/20">
+                          <i class="fa-solid fa-file-invoice-dollar"></i>
+                      </div>
+                      <div class="space-y-1">
+                          <h4 class="font-bold text-base text-slate-900 dark:text-white">Total Plan Summary</h4>
+                          <p class="text-xs text-slate-500 dark:text-slate-400">Search plan no, customer name, invoice no and route details.</p>
+                      </div>
+                  </div>
 
 
-
- <!-- NEW: Plan Performance & Summary Card -->
- <div id="card-plan-performance" onclick="switchTab('planPerformance')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
-   <div class="w-18 h-12 rounded-2xl bg-[#123456] text-white flex items-center justify-center text-xl font-bold border border-indigo-500/20">
-     <i class="fa-solid fa-chart-column"></i>
-   </div>
-   <div class="space-y-1">
-     <h4 class="font-bold text-base text-slate-900 dark:text-white">Plan Performance & Summary</h4>
-     <p class="text-xs text-slate-500 dark:text-slate-400">All plans, routes, crew, invoices, unique locations & total hours.</p>
-   </div>
- </div>
+             <!-- NEW: Plan Performance & Summary Card -->
+             <div id="card-plan-performance" onclick="switchTab('planPerformance')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
+               <div class="w-18 h-12 rounded-2xl bg-[#123456] text-white flex items-center justify-center text-xl font-bold border border-indigo-500/20">
+                 <i class="fa-solid fa-chart-column"></i>
+               </div>
+               <div class="space-y-1">
+                 <h4 class="font-bold text-base text-slate-900 dark:text-white">Plan Performance & Summary</h4>
+                 <p class="text-xs text-slate-500 dark:text-slate-400">All plans, routes, crew, invoices, unique locations & total hours.</p>
+               </div>
+             </div>
  
-   
 
-
-
-
-              <div id="card-invoice-distribution" onclick="switchTab('invoiceDistribution')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
+          <div id="card-plan-performance" onclick="switchTab('invoiceDistribution')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
            <div class="w-18 h-12 rounded-2xl bg-cyan-800 text-white flex items-center justify-center text-xl font-bold border border-cyan-500/20 ">
              <i class="fa-solid text-gray-300 fa-boxes-packing"></i>
            </div>
@@ -2767,35 +2762,46 @@ window.addEventListener('popstate', (event) => {
         switchTab('dashboard');
     }
 
-    function applyAccessControl() {
-        const modules = [
-            { id: 'card-delivery', keyword: 'delivery finder' },
-            { id: 'card-stock', keyword: 'stock count & qa' },
-            { id: 'card-vehicle', keyword: 'vehicle management' },
-            { id: 'card-schedule', keyword: 'delivery schedule' },
-            { id: 'card-action-report', keyword: 'action report' },
-            { id: 'card-delivery-plan', keyword: 'delivery plan' },
-            { id: 'card-login-activity', keyword: 'login activity' },
-            { id: 'card-delivery-summary', keyword: 'delivery summary' },
-            { id: 'card-attendance', keyword: 'attendance sum' },
-            { id: 'card-leave-request', keyword: 'leave request' },
-            { id: 'card-live-map', keyword: 'login activity' },
-            { id: 'card-plan-performance', keyword: 'delivery plan' },
-            { id: 'card-invoice-distribution', keyword: 'invoice & distribution' },
-            { id: 'card-vehicle-maintenance', keyword: 'vehicle maintenance' }
-        ];
-
-        modules.forEach(mod => {
-            const cardEl = document.getElementById(mod.id);
-            if (cardEl) {
-                const hasAccess = userPermissions.includes('all') || userPermissions.some(p => mod.keyword.includes(p) || p.includes(mod.keyword));
-                cardEl.style.display = hasAccess ? 'flex' : 'none';
-            }
-        });
-        
-
-    }
+   function applyAccessControl() {
+  const modules = [
+    { id: 'card-delivery', keyword: 'delivery finder' },
+    { id: 'card-stock', keyword: 'stock count & qa' },
+    { id: 'card-vehicle', keyword: 'vehicle management' },
+    { id: 'card-schedule', keyword: 'delivery schedule' },
+    { id: 'card-action-report', keyword: 'action report' },
+    { id: 'card-delivery-plan', keyword: 'delivery plan' },
+    { id: 'card-login-activity', keyword: 'login activity' },
+    { id: 'card-delivery-summary', keyword: 'delivery summary' },
+    { id: 'card-attendance', keyword: 'attendance sum' },
+    { id: 'card-leave-request', keyword: 'leave request' },
+    { id: 'card-live-map', keyword: 'login activity' },
+    { id: 'card-plan-performance', keyword: 'delivery plan' },
+    { id: 'card-invoice-distribution', keyword: 'invoice & distribution' },
+    { id: 'card-vehicle-maintenance', keyword: 'vehicle maintenance' }
+  ];
+  
+  const perms = Array.isArray(window.userPermissions) ?
+    window.userPermissions :
+    (typeof userPermissions !== 'undefined' && Array.isArray(userPermissions) ? userPermissions : []);
+  
+  const normalizedPerms = perms
+    .map(p => String(p ?? '').trim().toLowerCase())
+    .filter(Boolean);
+  
+  const hasAllAccess = normalizedPerms.includes('all');
+  
+  modules.forEach(mod => {
+    const cardEl = document.getElementById(mod.id);
+    if (!cardEl) return;
     
+    const keyword = mod.keyword.toLowerCase();
+    const hasAccess =
+      hasAllAccess ||
+      normalizedPerms.some(p => keyword.includes(p) || p.includes(keyword));
+    
+    cardEl.style.display = hasAccess ? 'flex' : 'none';
+  });
+}
     
     
     
@@ -2825,7 +2831,7 @@ window.addEventListener('popstate', (event) => {
                 'totalPlanSummary': 'delivery plan',
                 'vehicleMaintenance': 'vehicle maintenance',
                 'planPerformance': 'delivery plan',
-                'invoiceDistribution': 'invoice & distribution',
+                'invoiceDistribution': 'delivery plan',
                 'liveMap': 'login activity & live map'
             };
             const requiredKeyword = moduleMap[tab];
