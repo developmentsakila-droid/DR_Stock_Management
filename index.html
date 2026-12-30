@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Warehouse - Management Portal</title>
-    <!-- Tailwind CSS sesdfgfsdsdsfdsfsdsd-->
+    <!-- Tailwind CSS sesdfgfsdssd-->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -186,7 +186,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.8   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.7   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -419,8 +419,6 @@
              <p class="text-xs text-slate-500 dark:text-slate-400">Filter attendance & Leave by Month, Employee Name, Date range with automated OT Cal.</p>
          </div>
      </div> 
-     
-     
      
               <div id="card-delivery-schedule-summary" onclick="switchTab('deliveryScheduleSummary')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
            <div class="w-18 h-12 rounded-2xl bg-gray-800 text-gray-600 dark:text-gray-400 flex items-center justify-center text-xl font-bold border border-gray-500/20  ">
@@ -4665,12 +4663,34 @@ function downloadCSVReport() {
     }
 
     function formatCustomTime(dateStringtim) {
-        if (!dateStringtim) return "-";
-        var cleanStr = String(dateStringtim).replace(/ *\([^)]*\)/g, "").trim();
-        var d = new Date(cleanStr);
-        if (isNaN(d.getTime())) return dateStringtim;
-        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      if (!dateStringtim) return "-";
+      var cleanStr = String(dateStringtim).replace(/ *\([^)]*\)/g, "").trim();
+      var d = new Date(cleanStr);
+      if (isNaN(d.getTime())) return dateStringtim;
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     }
+
+function formatCleanTime(val) {
+  if (!val) return '';
+  const strVal = String(val).trim();
+  
+  // If it contains an ISO timestamp with "T", extract HH:mm directly
+  const isoMatch = strVal.match(/T(\d{2}):(\d{2})/);
+  if (isoMatch) {
+    return `${isoMatch[1]}:${isoMatch[2]}`;
+  }
+  
+  // If it already looks like "HH:mm" or "HH:mm:ss"
+  const simpleTime = strVal.match(/^(\d{1,2}):(\d{2})/);
+  if (simpleTime) {
+    return `${simpleTime[1].padStart(2, '0')}:${simpleTime[2]}`;
+  }
+  
+  return strVal;
+}
+
+
+    
 function formatCustomDateTimew(dateString) {
     if (!dateString) return "";
     var cleanStr = String(dateString).replace(/ *\([^)]*\)/g, "").trim();
@@ -4722,26 +4742,7 @@ function formatCustomDateTimew(dateString) {
     }
 
 
-function formatCleanTime(val) {
-    if (!val) return '';
-    const strVal = String(val);
-    
-    // If it contains a time string like "10:45:00" or "10:45", extract just HH:mm
-    if (strVal.includes(':')) {
-        // If it's a full ISO or Date string (e.g. containing "1899-12-30" or "T"), grab the time part
-        if (strVal.includes('T') || strVal.includes('1899')) {
-            const dateObj = new Date(val);
-            if (!isNaN(dateObj)) {
-                const hours = String(dateObj.getHours()).padStart(2, '0');
-                const minutes = String(dateObj.getMinutes()).padStart(2, '0');
-                return `${hours}:${minutes}`;
-            }
-        }
-        // Otherwise it's already a time snippet, just take the first 5 chars ("HH:mm")
-        return strVal.substring(0, 5);
-    }
-    return strVal;
-}
+
 
 
 function formatDDMMYYYY(val) {
@@ -4927,13 +4928,13 @@ async function fetchDeliveryScheduleReport(weekNo) {
                                         ${canEditRow ? `<input type="text" data-field="Special Note" value="${r['Special Note'] || ''}" onchange="updateScheduleField(${idx}, 'Special Note', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs w-20" placeholder="-">` : `<span>${r['Special Note'] || '-'}</span>`}
                                     </td>
                                     <td class="py-1.5 px-2 font-mono">
-                                        ${canEditRow ? `<input type="text" data-field="Start Time" value="${formatCleanTime(r['Start Time'])}" onchange="updateScheduleField(${idx}, 'Start Time', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs w-20" placeholder="hh:mm">` : `<span>${formatCleanTime(r['Start Time'])}</span>`}
+                                        ${canEditRow ? `<input type="text" data-field="Start Time" value="${formatCleanTime(r['Start Time'])}" onchange="updateScheduleField(${idx}, 'Start Time', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs w-20" placeholder="hh:mm">` : `<span>${formatCustomTime(r['Start Time'])}</span>`}
                                     </td>
                                     <td class="py-1.5 px-2 font-mono">
                                         ${canEditRow ? `<input type="text" data-field="End Date" value="${formatCustomDateTime(r['End Date'])}" onchange="updateScheduleField(${idx}, 'End Date', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs w-28" placeholder="yyyy/dd/mm">` : `<span>${formatCustomDateTime(r['End Date'])}</span>`}
                                     </td>
                                     <td class="py-1.5 px-2 font-mono">
-                                        ${canEditRow ? `<input type="text" data-field="End Time" value="${formatCleanTime(r['End Time'])}" onchange="updateScheduleField(${idx}, 'End Time', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs w-20" placeholder="hh:mm">` : `<span>${formatCleanTime(r['End Time'])}</span>`}
+                                        ${canEditRow ? `<input type="text" data-field="End Time" value="${formatCustomTime(r['End Time'])}" onchange="updateScheduleField(${idx}, 'End Time', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs w-20" placeholder="hh:mm">` : `<span>${formatCleanTime(r['End Time'])}</span>`}
                                     </td>
                                     <td class="py-1.5 px-2 font-bold">
                                         ${canEditRow ? `<input type="text" data-field="GSM KM" value="${r['GSM KM'] || ''}" onchange="updateScheduleField(${idx}, 'GSM KM', this.value)" class="schedule-input px-2 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs w-20">` : `<span class="text-emerald-600 dark:text-emerald-400 font-extrabold">${r['GSM KM'] || '-'}</span>`}
@@ -5447,6 +5448,13 @@ function setCalendarSheetDates(calendarRows) {
         .filter(Boolean);
 }
 
+function setCalendarSheetDates(calendarRows) {
+    if (!Array.isArray(calendarRows)) return;
+    window.CALENDAR_DATES = calendarRows
+        .map(r => toIsoDateKey(r && (r.Date || r.date || r['Date'] || r)))
+        .filter(Boolean);
+}
+
 function calculateWorkingAndOTHours(row) {
     if (!row) return { normalHours: 0, otHours: 0 };
 
@@ -5544,6 +5552,7 @@ function calculateWorkingAndOTHours(row) {
         otHours: parseFloat(otHours.toFixed(2))
     };
 }
+
 
 // timeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 
