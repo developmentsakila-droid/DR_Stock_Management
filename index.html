@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Warehouse - Management Portal</title>
-    <!-- Tailwind CSS sesdfgfsdssretertd-->
+    <!-- Tailwind CSS sesdfgfsdssd-->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -186,7 +186,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.72   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.7   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -8375,28 +8375,70 @@ function pickInvDistField(row, keys) {
     return '';
 }
 
+// Formats any date string/object into YYYY/MM/DD for display
+function formatInvDistDate(val) {
+    if (!val) return '';
+    // If already YYYY-MM-DD
+    const str = String(val).trim();
+    const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (isoMatch) {
+        return `${isoMatch[1]}/${isoMatch[2].padStart(2, '0')}/${isoMatch[3].padStart(2, '0')}`;
+    }
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return str;
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}/${m}/${day}`;
+}
+
+// Normalizes any date into YYYY-MM-DD for accurate filtering (<input type="date">)
+function normalizeInvDistDateKey(val) {
+    if (!val) return '';
+    const extracted = (typeof extractDateInputVal === 'function') ? extractDateInputVal(val) : '';
+    if (extracted && /^\d{4}-\d{2}-\d{2}$/.test(extracted)) return extracted;
+
+    const str = String(val).trim();
+    const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (isoMatch) {
+        return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+    }
+    const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (dmyMatch) {
+        return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+    }
+    const d = new Date(val);
+    if (!isNaN(d.getTime())) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    return '';
+}
+
 function normalizeInvDistRow(row) {
+    if (!row) return null;
     // If already normalized, return as-is
-    if (row && typeof row.invoiceValue === 'number' && row.invoiced !== undefined) {
+    if (typeof row.invoiceValue === 'number' && row.invoiced !== undefined) {
         return row;
     }
-    const rawVal = String(pickInvDistField(row, ['Invoice Value', 'invoiceValue', 'Value', 'Amount', 'Total']) || '0').replace(/[^0-9.-]+/g, '');
-    const rawBox = String(pickInvDistField(row, ['No of Box', 'No. of Box', 'No of Boxes', 'Boxes', 'Box', 'boxCount']) || '0').replace(/[^0-9.-]+/g, '');
+
+    const rawVal = String(pickInvDistField(row, ['Invoice Value', 'invoiceValue', 'Value', 'Amount', 'Total', 'Inv Value', 'Net Value']) || '0').replace(/[^0-9.-]+/g, '');
+    const rawBox = String(pickInvDistField(row, ['No of Box', 'No. of Box', 'No of Boxes', 'No. of Boxes', 'Boxes', 'Box', 'boxCount', 'Qty']) || '0').replace(/[^0-9.-]+/g, '');
+
     return {
-    invoiced: extractDateInputVal(pickInvDistField(row, ['Invoiced Date', 'invoicedDate', 'Invoice Date'])),
-        invoiceNo: String(pickInvDistField(row, ['Invoice No', 'invoiceNo', 'Inv No', 'Invoice Number']) || '').trim(),
-        customerName: String(pickInvDistField(row, ['Customer Name', 'customerName', 'Customer', 'Client']) || '').trim(),
+        invoiced: normalizeInvDistDateKey(pickInvDistField(row, ['Invoiced Date', 'invoicedDate', 'Invoice Date', 'Inv Date', 'Date'])),
+        invoiceNo: String(pickInvDistField(row, ['Invoice No', 'invoiceNo', 'Inv No', 'Invoice Number', 'Inv No.', 'Invoice #']) || '').trim(),
+        customerName: String(pickInvDistField(row, ['Customer Name', 'customerName', 'Customer', 'Client', 'Dealer', 'Outlet']) || '').trim(),
         invoiceValue: parseFloat(rawVal) || 0,
         boxes: parseInt(rawBox, 10) || 0,
-      
-        picked: extractDateInputVal(pickInvDistField(row, ['Picked Date', 'pickedDate', 'Pick Date'])),
+
+        picked: normalizeInvDistDateKey(pickInvDistField(row, ['Picked Date', 'pickedDate', 'Pick Date', 'Picking Date'])),
         pickBy: String(pickInvDistField(row, ['Pick By', 'Picked By', 'pickBy', 'Picker']) || '').trim(),
-        checked: extractDateInputVal(pickInvDistField(row, ['Checked Date', 'checkedDate', 'Check Date'])),
+        checked: normalizeInvDistDateKey(pickInvDistField(row, ['Checked Date', 'checkedDate', 'Check Date', 'Checking Date'])),
         checkBy: String(pickInvDistField(row, ['Check By', 'Checked By', 'checkBy', 'Checker']) || '').trim(),
-        checkedSecurity: String(pickInvDistField(row, ['Checked Security', 'Security', 'checkedSecurity']) || '').trim(),
-        delivered: extractDateInputVal(pickInvDistField(row, ['Delivered Date', 'deliveredDate', 'Delivery Date'])),
-        status: String(pickInvDistField(row, ['Status', 'status', 'Delivered Status']) || 'Pending').trim(),
-        incident: String(pickInvDistField(row, ['Incident', 'incident', 'Incidents', 'Issue', 'Remarks']) || '').trim()
+        checkedSecurity: String(pickInvDistField(row, ['Checked Security', 'Security', 'checkedSecurity', 'Security By', 'Security Officer']) || '').trim(),
+        delivered: normalizeInvDistDateKey(pickInvDistField(row, ['Delivered Date', 'deliveredDate', 'Delivery Date', 'Del Date'])),
+        status: String(pickInvDistField(row, ['Status', 'status', 'Delivered Status', 'Delivery Status']) || 'Pending').trim(),
+        incident: String(pickInvDistField(row, ['Incident', 'incident', 'Incidents', 'Issue', 'Remarks', 'Note', 'Comment']) || '').trim()
     };
 }
 
@@ -8418,14 +8460,27 @@ async function loadInvoiceDistributionData(forceRefresh = false) {
 
         const res = await fetch(`${API_URL}?action=getAllData&_t=${Date.now()}`);
         const json = await res.json();
+        console.log('All Data raw response:', json); // Check browser Console (F12) if rows are still missing
+
         let rawRows = [];
-        if (json && (json.allData || json.data)) {
-            rawRows = json.allData || json.data;
+        if (Array.isArray(json)) {
+            rawRows = json;
+        } else if (json && Array.isArray(json.allData)) {
+            rawRows = json.allData;
+        } else if (json && Array.isArray(json.data)) {
+            rawRows = json.data;
+        } else if (json && Array.isArray(json['All Data'])) {
+            rawRows = json['All Data'];
+        } else if (json && Array.isArray(json.All_Data)) {
+            rawRows = json.All_Data;
         } else if (Array.isArray(deliveryPlanData) && deliveryPlanData.length > 0) {
             rawRows = deliveryPlanData;
         }
 
-        allInvDistData = rawRows.map(normalizeInvDistRow).filter(r => r.invoiceNo || r.customerName);
+        allInvDistData = rawRows
+            .map(normalizeInvDistRow)
+            .filter(r => r && (r.invoiceNo || r.customerName || r.invoiced || r.invoiceValue > 0));
+
         populateInvDistDropdowns();
         applyInvDistFilters();
     } catch (err) {
@@ -8482,7 +8537,6 @@ function initInvDistMonthYear() {
     const now = new Date();
     const currYear = now.getFullYear();
 
-    // Build Year options (currYear - 3 to currYear + 1)
     let yearOpts = `<option value="">All Years</option>`;
     for (let y = currYear + 1; y >= currYear - 3; y--) {
         yearOpts += `<option value="${y}">${y}</option>`;
@@ -8509,7 +8563,6 @@ function initInvDistMonthYear() {
         </select>
     `;
 
-    // Insert right before the From Date input's parent container
     const targetNode = startInput.parentElement;
     if (targetNode && targetNode.parentElement) {
         targetNode.parentElement.insertBefore(wrapper, targetNode);
@@ -8526,7 +8579,6 @@ function onInvDistMonthYearChange() {
     const month = monthEl ? monthEl.value : '';
     let year = yearEl ? yearEl.value : '';
 
-    // If only month is picked, default year to current year
     if (month && !year) {
         year = String(new Date().getFullYear());
         if (yearEl) yearEl.value = year;
@@ -8562,17 +8614,24 @@ function applyInvDistFilters() {
     const incFilter = document.getElementById('invDistIncidentFilter')?.value || 'ALL';
 
     filteredInvDistData = allInvDistData.filter(r => {
-        const rowDate = r[dateType] || '';
-        if (startDate && (!rowDate || rowDate < startDate)) return false;
-        if (endDate && (!rowDate || rowDate > endDate)) return false;
-        if (q && !(r.customerName.toLowerCase().includes(q) || r.invoiceNo.toLowerCase().includes(q))) return false;
-        if (pickBy !== 'ALL' && r.pickBy !== pickBy) return false;
-        if (checkBy !== 'ALL' && r.checkBy !== checkBy) return false;
-        if (security !== 'ALL' && r.checkedSecurity !== security) return false;
-        if (status !== 'ALL' && r.status !== status) return false;
-        if (incFilter === 'HAS_INCIDENT' && !(r.incident && r.incident.trim().length > 0)) return false;
-        return true;
-    });
+  const rowDate = r[dateType] || '';
+  if (startDate && (!rowDate || rowDate < startDate)) return false;
+  if (endDate && (!rowDate || rowDate > endDate)) return false;
+  if (q && !(r.customerName.toLowerCase().includes(q) || r.invoiceNo.toLowerCase().includes(q))) return false;
+  if (pickBy !== 'ALL' && r.pickBy !== pickBy) return false;
+  if (checkBy !== 'ALL' && r.checkBy !== checkBy) return false;
+  if (security !== 'ALL' && r.checkedSecurity !== security) return false;
+  if (status !== 'ALL' && r.status !== status) return false;
+  if (incFilter === 'HAS_INCIDENT' && !(r.incident && r.incident.trim().length > 0)) return false;
+  return true;
+}).sort((a, b) => {
+  const da = a[dateType] || '';
+  const db = b[dateType] || '';
+  if (!da && !db) return 0;
+  if (!da) return 1; // Keep blank dates at the bottom
+  if (!db) return -1;
+  return db.localeCompare(da); // Z to A (newest first)
+});
 
     const totalCount = filteredInvDistData.length;
     const totalValue = filteredInvDistData.reduce((s, r) => s + r.invoiceValue, 0);
@@ -8617,18 +8676,17 @@ function renderInvDistTable() {
 
         return `
             <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/60 transition ${hasInc ? 'bg-rose-50/40 dark:bg-rose-950/20' : ''}">
-            <td class="p-2.5 text-[12px] whitespace-nowrap">${r.invoiced || '-'}</td>
+                <td class="p-2.5 text-[12px] whitespace-nowrap">${formatInvDistDate(r.invoiced) || '-'}</td>
                 <td class="p-2.5 font-extrabold text-cyan-600 dark:text-cyan-400 whitespace-nowrap">${r.invoiceNo || '-'}</td>
                 <td class="p-2.5 font-bold text-slate-900 dark:text-white">${r.customerName || '-'}</td>
                 <td class="p-2.5 text-right font-bold text-green-500 whitespace-nowrap">${r.invoiceValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 <td class="p-2.5 text-center font-bold">${r.boxes}</td>
-                
-                <td class="p-2.5 text-[12px] whitespace-nowrap">${r.picked || '-'}</td>
+                <td class="p-2.5 text-[12px] whitespace-nowrap">${formatInvDistDate(r.picked) || '-'}</td>
                 <td class="p-2.5 font-semibold whitespace-nowrap">${r.pickBy || '-'}</td>
-                <td class="p-2.5 text-[12px] whitespace-nowrap">${r.checked || '-'}</td>
+                <td class="p-2.5 text-[12px] whitespace-nowrap">${formatInvDistDate(r.checked) || '-'}</td>
                 <td class="p-2.5 font-semibold whitespace-nowrap">${r.checkBy || '-'}</td>
                 <td class="p-2.5 font-semibold whitespace-nowrap">${r.checkedSecurity || '-'}</td>
-                <td class="p-2.5 text-[12px] whitespace-nowrap">${r.delivered || '-'}</td>
+                <td class="p-2.5 text-[12px] whitespace-nowrap">${formatInvDistDate(r.delivered) || '-'}</td>
                 <td class="p-2.5 whitespace-nowrap">
                     <span class="px-2.5 py-1 rounded-full text-[12px] font-extrabold ${badgeCls}">${r.status || 'Pending'}</span>
                 </td>
@@ -8649,7 +8707,6 @@ function openInvDistIncident(idx) {
     document.getElementById('invModalText').textContent = r.incident || '-';
     document.getElementById('invDistIncidentModal').classList.remove('hidden');
 }
-
 </script>
 
 </body>
