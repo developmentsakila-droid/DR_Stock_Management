@@ -242,6 +242,18 @@
 </div>
 
         
+        <!-- NEW: Invoice & Distribution Card -->
+<div id="card-invoice-distribution" onclick="switchTab('invoiceDistribution')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
+  <div class="w-18 h-12 rounded-2xl bg-cyan-800 text-white flex items-center justify-center text-xl font-bold border border-cyan-500/20">
+    <i class="fa-solid fa-boxes-packing"></i>
+  </div>
+  <div class="space-y-1">
+    <h4 class="font-bold text-base text-slate-900 dark:text-white">Invoice & Distribution</h4>
+    <p class="text-xs text-slate-500 dark:text-slate-400">Track invoiced, picked, checked & delivered orders with security & incident logs.</p>
+  </div>
+</div>
+        
+        
            <div id="card-vehicle" onclick="switchTab('vehicle')" class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
             <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl font-bold border border-amber-500/20" id="cardVehicleIconContainer">
                 <i class="fa-solid fa-truck" id="cardVehicleIcon"></i>
@@ -1826,6 +1838,144 @@
     </section>
 </div>
 
+
+
+
+<!-- ================= TAB: INVOICE & DISTRIBUTION ================= -->
+<div id="sectionInvoiceDistribution" class="space-y-4 hidden">
+    <section class="glass-card dark:bg-gray-900/90 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+                <h4 class="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-boxes-packing text-cyan-500"></i> Invoice & Distribution Tracker
+                </h4>
+                <p class="text-xs text-slate-500 font-medium">Source: Google Sheet <span class="font-bold text-cyan-600 dark:text-cyan-400">"All Data"</span></p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap justify-end">
+                <button onclick="resetInvDistFilters()" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-eraser"></i> Reset
+                </button>
+                <button onclick="loadInvoiceDistributionData(true)" class="px-3.5 py-2 bg-cyan-700 hover:bg-cyan-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                    <i id="invDistRefreshIcon" class="fa-solid fa-rotate"></i> Refresh
+                </button>
+                <button onclick="switchTab('dashboard')" class="px-3.5 py-2 bg-rose-400 dark:bg-rose-900 hover:bg-rose-500 text-slate-800 dark:text-slate-100 rounded-xl text-xs font-bold transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Back
+                </button>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="glass-card dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 rounded-2xl shadow-sm">
+                <span class="text-[12px] font-extrabold text-slate-400 uppercase">No. of Invoices</span>
+                <h3 class="text-xl font-black text-slate-900 dark:text-white mt-0.5" id="invDistStatCount">0</h3>
+            </div>
+            <div class="glass-card dark:bg-slate-900 border border-emerald-500/30 p-3.5 rounded-2xl shadow-sm bg-emerald-50/20">
+                <span class="text-[12px] font-extrabold text-emerald-600 uppercase">Total Invoice Value</span>
+                <h3 class="text-lg sm:text-xl font-black text-emerald-700 dark:text-emerald-400 font-mono mt-0.5" id="invDistStatValue">Rs. 0.00</h3>
+            </div>
+            <div class="glass-card dark:bg-slate-900 border border-blue-500/30 p-3.5 rounded-2xl shadow-sm bg-blue-50/20">
+                <span class="text-[12px] font-extrabold text-blue-600 uppercase">Total No. of Boxes</span>
+                <h3 class="text-xl font-black text-blue-700 dark:text-blue-400 mt-0.5" id="invDistStatBoxes">0</h3>
+            </div>
+            <div class="glass-card dark:bg-slate-900 border border-cyan-500/30 p-3.5 rounded-2xl shadow-sm bg-cyan-50/20">
+                <span class="text-[12px] font-extrabold text-cyan-600 uppercase">Status Breakdown</span>
+                <p class="text-[11px] font-bold text-slate-700 dark:text-slate-200 mt-1 leading-tight" id="invDistStatStatus">-</p>
+            </div>
+            <div class="glass-card dark:bg-slate-900 border border-rose-500/30 p-3.5 rounded-2xl shadow-sm bg-rose-50/20 col-span-2 lg:col-span-1">
+                <span class="text-[12px] font-extrabold text-rose-600 uppercase">Incidents Found</span>
+                <h3 class="text-xl font-black text-rose-600 dark:text-rose-400 mt-0.5" id="invDistStatIncidents">0</h3>
+            </div>
+        </div>
+
+        <!-- Filters Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 bg-slate-50/80 dark:bg-slate-950/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div>
+                <label class="block text-[10px] font-extrabold text-cyan-600 dark:text-cyan-400 uppercase mb-1">Date Field</label>
+                <select id="invDistDateType" onchange="applyInvDistFilters()" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+                    <option value="invoiced">Invoiced Date</option>
+                    <option value="picked">Picked Date</option>
+                    <option value="checked">Checked Date</option>
+                    <option value="delivered">Delivered Date</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-400 uppercase mb-1">From Date</label>
+                <input type="date" id="invDistStartDate" onchange="applyInvDistFilters()" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-400 uppercase mb-1">To Date</label>
+                <input type="date" id="invDistEndDate" onchange="applyInvDistFilters()" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+            </div>
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-400 uppercase mb-1">Search Customer / Invoice</label>
+                <input type="text" id="invDistSearch" oninput="applyInvDistFilters()" placeholder="Customer name or Inv No..." class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-400 uppercase mb-1">Pick By</label>
+                <select id="invDistPickBy" onchange="applyInvDistFilters()" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+                    <option value="ALL">All Picked By</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-400 uppercase mb-1">Check By</label>
+                <select id="invDistCheckBy" onchange="applyInvDistFilters()" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+                    <option value="ALL">All Checked By</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-400 uppercase mb-1">Checked Security</label>
+                <select id="invDistSecurity" onchange="applyInvDistFilters()" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+                    <option value="ALL">All Security</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-extrabold text-slate-400 uppercase mb-1">Status / Incident</label>
+                <div class="flex gap-1.5">
+                    <select id="invDistStatus" onchange="applyInvDistFilters()" class="w-2/3 px-2.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold">
+                        <option value="ALL">All Status</option>
+                    </select>
+                    <select id="invDistIncidentFilter" onchange="applyInvDistFilters()" class="w-1/3 px-2 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-[11px] font-bold" title="Incident Filter">
+                        <option value="ALL">All</option>
+                        <option value="HAS_INCIDENT">Incidents</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-extrabold uppercase text-[10px] whitespace-nowrap">
+                      <th class="p-3">Invoiced Date</th>
+                        <th class="p-3">Invoice No</th>
+                        <th class="p-3">Customer Name</th>
+                        <th class="p-3 text-right">Invoice Value</th>
+                        <th class="p-3 text-center">No of Box</th>
+                        
+                        <th class="p-3">Picked Date</th>
+                        <th class="p-3">Pick By</th>
+                        <th class="p-3">Checked Date</th>
+                        <th class="p-3">Check By</th>
+                        <th class="p-3">Checked Security</th>
+                        <th class="p-3">Delivered Date</th>
+                        <th class="p-3">Status</th>
+                        <th class="p-3">Incident</th>
+                    </tr>
+                </thead>
+                <tbody id="invDistTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+                    <tr><td colspan="13" class="text-center py-8 text-slate-400">Loading Invoice & Distribution data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+
+
 </main>
 
 <!-- ================= MODALS ================= -->
@@ -2172,6 +2322,13 @@
     let warehouseActions = [];
     let allAttendanceRecords = [];
     let lastDefectsReport = [];
+    
+    
+  
+let allInvDistData = [];
+let filteredInvDistData = [];
+
+
     // Loaded from your Google Sheet "Calendar" tab (e.g., setCalendarSheetDates(data.calendar))
     let CALENDAR_DATES = [];
     
@@ -2601,6 +2758,7 @@ window.addEventListener('popstate', (event) => {
             { id: 'card-leave-request', keyword: 'leave request' },
             { id: 'card-live-map', keyword: 'login activity' },
             { id: 'card-plan-performance', keyword: 'delivery plan' },
+            { id: 'card-invoice-distribution', keyword: 'invoice & distribution' },
             { id: 'card-vehicle-maintenance', keyword: 'vehicle maintenance' }
         ];
 
@@ -2644,6 +2802,7 @@ window.addEventListener('popstate', (event) => {
                 'totalPlanSummary': 'delivery plan',
                 'vehicleMaintenance': 'vehicle maintenance',
                 'planPerformance': 'delivery plan',
+                'invoiceDistribution': 'invoice & distribution',
                 'liveMap': 'login activity & live map'
             };
             const requiredKeyword = moduleMap[tab];
@@ -2657,10 +2816,10 @@ window.addEventListener('popstate', (event) => {
         }
       
 const sections = [
-    'dashboard', 'delivery', 'stock', 'vehicle', 'schedule',
-    'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance',
-    'deliveryScheduleSummary', 'totalPlanSummary', 'vehicleMaintenance',
-    'leaveRequest', 'liveMap', 'planPerformance'
+  'dashboard', 'delivery', 'stock', 'vehicle', 'schedule',
+  'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance',
+  'deliveryScheduleSummary', 'totalPlanSummary', 'vehicleMaintenance',
+  'leaveRequest', 'liveMap', 'planPerformance', 'invoiceDistribution'
 ];
 
         sections.forEach(s => {
@@ -2709,7 +2868,10 @@ const sections = [
         }
         
         
-        
+        else if (tab === 'invoiceDistribution') {
+  loadInvoiceDistributionData(false);
+  document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'invoiceDistribution');
+}
         
         else if (tab === 'planPerformance') {
             
@@ -2987,77 +3149,98 @@ fetch(`${API_URL}?action=getDefectCategories`)
     }
 }
 
-    function loadDataIntoMemory(data) {
-        locations = data.locations || [];
-        routes = [{ name: "ALL", mapUrl: "" }, ...(data.routes || [])];
-        employees = data.employees || [];
-        vehicles = data.vehicles || [];
-        loginRecords = data.loginData || [];
-        warehouseActions = data.warehouseActions || [];
-        loginActivityRecords = data.loginActivity || [];
-        globalLeaveData = data.leave || [];
-        
-        
-        const planRouteMap = {};
-        const completedPlans = new Set();
-        const deliveryDataRecords = data.deliveryDataRecords || [];
-        
-        deliveryDataRecords.forEach(row => {
-            let pNo = String(row['No'] || '').trim();
-            let rName = String(row['Route Name'] || '').trim();
-            let endDate = String(row['End Date'] || '').trim();
-            
-            if (pNo) {
-                if (rName) planRouteMap[pNo] = rName;
-                if (endDate && endDate !== '' && endDate !== 'N/A' && endDate !== 'undefined') {
-                    completedPlans.add(pNo);
-                }
-            }
-        });
-        
-        deliveryPlanData = data.deliveryPlan || [];
-        cachedDeliveryPlans = {};
-        
-        deliveryPlanData.forEach(item => {
-            let pNo = String(item['Plan No'] || item['planNo'] || '').trim();
-            if (pNo && !completedPlans.has(pNo)) {
-                if (!cachedDeliveryPlans[pNo]) cachedDeliveryPlans[pNo] = [];
-                cachedDeliveryPlans[pNo].push(item);
-                cachedDeliveryPlans[pNo].routeName = planRouteMap[pNo] || item['Route Name'] || 'Unassigned Route';
-            }
-        });
-        
-                    availablePlanNos = Object.keys(cachedDeliveryPlans).sort((a, b) => Number(b) - Number(a));
-            
-            const planSelect = document.getElementById('planNoSelect');
-            if (planSelect) {
-                const currentVal = planSelect.value;
-                planSelect.innerHTML = `<option value="">-- Select Plan --</option>` + availablePlanNos.map(p => {
-                    const routeName = cachedDeliveryPlans[p].routeName || 'Unassigned';
-                    return `<option value="${p}">${p} :${routeName}</option>`;
-                }).join('');
-                
-                if (currentVal && cachedDeliveryPlans[currentVal]) {
-                    planSelect.value = currentVal;
-                    onPlanNoChange(currentVal);
-                } else {
-                    planSelect.value = "";
-                    document.getElementById('deliveryPlanResult').innerHTML = `<p class="text-center text-slate-400 text-xs py-8">Please select a Delivery Plan No above.</p>`;
-                }
-            }
-
-        
-        renderActionReport(warehouseActions);
-        renderRouteTabs();
-        renderEmployeeDropdowns();
-        renderVehicleGrid();
-        applyFilters();
-
-        if (loggedInUser) {
-            applyAccessControl();
-        }
-    } 
+function loadDataIntoMemory(data) {
+  if (!data || typeof data !== 'object') return;
+  
+  locations = data.locations || [];
+  routes = [{ name: "ALL", mapUrl: "" }, ...(data.routes || [])];
+  employees = data.employees || [];
+  vehicles = data.vehicles || [];
+  loginRecords = data.loginData || [];
+  warehouseActions = data.warehouseActions || [];
+  loginActivityRecords = data.loginActivity || [];
+  globalLeaveData = data.leave || [];
+  
+  // Load "All Data" for Invoice & Distribution module if included in payload
+  const rawAllData = data.allData || data.allDataRecords || data['All Data'] || [];
+ if (Array.isArray(rawAllData) && rawAllData.length > 0) {
+   allInvDistData = rawAllData
+     .map(normalizeInvDistRow)
+     .filter(r => r.invoiceNo || r.customerName);
+   populateInvDistDropdowns();
+   applyInvDistFilters();
+ }
+  
+  const planRouteMap = {};
+  const completedPlans = new Set();
+  const deliveryDataRecords = data.deliveryDataRecords || [];
+  
+  deliveryDataRecords.forEach(row => {
+    const pNo = String(row['No'] || '').trim();
+    const rName = String(row['Route Name'] || '').trim();
+    const endDate = String(row['End Date'] || '').trim();
     
+    if (pNo) {
+      if (rName) planRouteMap[pNo] = rName;
+      if (endDate && endDate !== '' && endDate !== 'N/A' && endDate !== 'undefined') {
+        completedPlans.add(pNo);
+      }
+    }
+  });
+  
+  deliveryPlanData = data.deliveryPlan || [];
+  cachedDeliveryPlans = {};
+  
+  deliveryPlanData.forEach(item => {
+    const pNo = String(item['Plan No'] || item['planNo'] || '').trim();
+    if (pNo && !completedPlans.has(pNo)) {
+      if (!cachedDeliveryPlans[pNo]) {
+        cachedDeliveryPlans[pNo] = [];
+        cachedDeliveryPlans[pNo].routeName = planRouteMap[pNo] || item['Route Name'] || 'Unassigned Route';
+      }
+      cachedDeliveryPlans[pNo].push(item);
+    }
+  });
+  
+  // Sort plan numbers descending (numeric fallback to string compare)
+  availablePlanNos = Object.keys(cachedDeliveryPlans).sort((a, b) => {
+    const na = Number(a);
+    const nb = Number(b);
+    if (!Number.isNaN(na) && !Number.isNaN(nb)) return nb - na;
+    return b.localeCompare(a);
+  });
+  
+  const planSelect = document.getElementById('planNoSelect');
+  const planResultEl = document.getElementById('deliveryPlanResult');
+  
+  if (planSelect) {
+    const currentVal = planSelect.value;
+    planSelect.innerHTML = `<option value="">-- Select Plan --</option>` + availablePlanNos.map(p => {
+      const routeName = cachedDeliveryPlans[p].routeName || 'Unassigned';
+      return `<option value="${p}">${p} : ${routeName}</option>`;
+    }).join('');
+    
+    if (currentVal && cachedDeliveryPlans[currentVal]) {
+      planSelect.value = currentVal;
+      if (typeof onPlanNoChange === 'function') onPlanNoChange(currentVal);
+    } else {
+      planSelect.value = "";
+      if (planResultEl) {
+        planResultEl.innerHTML = `<p class="text-center text-slate-400 text-xs py-8">Please select a Delivery Plan No above.</p>`;
+      }
+    }
+  }
+  
+  if (typeof renderActionReport === 'function') renderActionReport(warehouseActions);
+  if (typeof renderRouteTabs === 'function') renderRouteTabs();
+  if (typeof renderEmployeeDropdowns === 'function') renderEmployeeDropdowns();
+  if (typeof renderVehicleGrid === 'function') renderVehicleGrid();
+  if (typeof applyFilters === 'function') applyFilters();
+  
+  if (loggedInUser && typeof applyAccessControl === 'function') {
+    applyAccessControl();
+  }
+}
   
     function loadDataIntoMemorynew(data) {
         locations = data.locations || [];
@@ -3078,6 +3261,15 @@ fetch(`${API_URL}?action=getDefectCategories`)
             }
         });
         
+        
+   if (Array.isArray(data.allData)) {
+     allInvDistData = data.allData
+       .map(normalizeInvDistRow)
+       .filter(r => r.invoiceNo || r.customerName);
+     populateInvDistDropdowns();
+     applyInvDistFilters();
+   }
+
         deliveryPlanData = data.deliveryPlan || [];
         cachedDeliveryPlans = {};
         
@@ -8119,10 +8311,299 @@ function downloadPlanPerformanceExcel() {
   URL.revokeObjectURL(url);
 }
 
+// ================= INVOICE & DISTRIBUTION TRACKER ("All Data") =================
+function pickInvDistField(row, keys) {
+    if (!row) return '';
+    for (const k of keys) {
+        if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') {
+            return row[k];
+        }
+    }
+    const lowerMap = {};
+    Object.keys(row).forEach(rk => {
+        lowerMap[rk.toLowerCase().replace(/[^a-z0-9]/g, '')] = row[rk];
+    });
+    for (const k of keys) {
+        const nk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (lowerMap[nk] !== undefined && lowerMap[nk] !== null && String(lowerMap[nk]).trim() !== '') {
+            return lowerMap[nk];
+        }
+    }
+    return '';
+}
 
+function normalizeInvDistRow(row) {
+    // If already normalized, return as-is
+    if (row && typeof row.invoiceValue === 'number' && row.invoiced !== undefined) {
+        return row;
+    }
+    const rawVal = String(pickInvDistField(row, ['Invoice Value', 'invoiceValue', 'Value', 'Amount', 'Total']) || '0').replace(/[^0-9.-]+/g, '');
+    const rawBox = String(pickInvDistField(row, ['No of Box', 'No. of Box', 'No of Boxes', 'Boxes', 'Box', 'boxCount']) || '0').replace(/[^0-9.-]+/g, '');
+    return {
+        invoiceNo: String(pickInvDistField(row, ['Invoice No', 'invoiceNo', 'Inv No', 'Invoice Number']) || '').trim(),
+        customerName: String(pickInvDistField(row, ['Customer Name', 'customerName', 'Customer', 'Client']) || '').trim(),
+        invoiceValue: parseFloat(rawVal) || 0,
+        boxes: parseInt(rawBox, 10) || 0,
+        invoiced: extractDateInputVal(pickInvDistField(row, ['Invoiced Date', 'invoicedDate', 'Invoice Date'])),
+        picked: extractDateInputVal(pickInvDistField(row, ['Picked Date', 'pickedDate', 'Pick Date'])),
+        pickBy: String(pickInvDistField(row, ['Pick By', 'Picked By', 'pickBy', 'Picker']) || '').trim(),
+        checked: extractDateInputVal(pickInvDistField(row, ['Checked Date', 'checkedDate', 'Check Date'])),
+        checkBy: String(pickInvDistField(row, ['Check By', 'Checked By', 'checkBy', 'Checker']) || '').trim(),
+        checkedSecurity: String(pickInvDistField(row, ['Checked Security', 'Security', 'checkedSecurity']) || '').trim(),
+        delivered: extractDateInputVal(pickInvDistField(row, ['Delivered Date', 'deliveredDate', 'Delivery Date'])),
+        status: String(pickInvDistField(row, ['Status', 'status', 'Delivered Status']) || 'Pending').trim(),
+        incident: String(pickInvDistField(row, ['Incident', 'incident', 'Incidents', 'Issue', 'Remarks']) || '').trim()
+    };
+}
 
+async function loadInvoiceDistributionData(forceRefresh = false) {
+    const icon = document.getElementById('invDistRefreshIcon');
+    const tbody = document.getElementById('invDistTableBody');
+    if (icon) icon.classList.add('fa-spin');
 
+    if (tbody && (forceRefresh || allInvDistData.length === 0)) {
+        tbody.innerHTML = `<tr><td colspan="13" class="text-center py-8 text-cyan-500 font-bold"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Loading "All Data"...</td></tr>`;
+    }
 
+    try {
+        if (!forceRefresh && allInvDistData.length > 0) {
+            populateInvDistDropdowns();
+            applyInvDistFilters();
+            return;
+        }
+
+        const res = await fetch(`${API_URL}?action=getAllData&_t=${Date.now()}`);
+        const json = await res.json();
+        let rawRows = [];
+        if (json && (json.allData || json.data)) {
+            rawRows = json.allData || json.data;
+        } else if (Array.isArray(deliveryPlanData) && deliveryPlanData.length > 0) {
+            rawRows = deliveryPlanData;
+        }
+
+        allInvDistData = rawRows.map(normalizeInvDistRow).filter(r => r.invoiceNo || r.customerName);
+        populateInvDistDropdowns();
+        applyInvDistFilters();
+    } catch (err) {
+        console.warn('Error fetching All Data sheet:', err);
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="13" class="text-center py-8 text-rose-500 font-bold">Could not load "All Data" from Google Sheet.</td></tr>`;
+        }
+    } finally {
+        if (icon) icon.classList.remove('fa-spin');
+    }
+}
+
+function populateInvDistDropdowns() {
+    const setOptions = (id, values, defaultLabel) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const curr = el.value || 'ALL';
+        const unique = [...new Set(values.map(v => String(v || '').trim()).filter(Boolean))].sort();
+        el.innerHTML = `<option value="ALL">${defaultLabel}</option>` + unique.map(v => `<option value="${v}">${v}</option>`).join('');
+        if (unique.includes(curr)) el.value = curr;
+    };
+
+    setOptions('invDistPickBy', allInvDistData.map(r => r.pickBy), 'All Picked By');
+    setOptions('invDistCheckBy', allInvDistData.map(r => r.checkBy), 'All Checked By');
+    setOptions('invDistSecurity', allInvDistData.map(r => r.checkedSecurity), 'All Security');
+    setOptions('invDistStatus', allInvDistData.map(r => r.status), 'All Status');
+}
+
+function resetInvDistFilters() {
+    const ids = [
+        ['invDistDateType', 'invoiced'],
+        ['invDistMonth', ''],
+        ['invDistYear', ''],
+        ['invDistStartDate', ''],
+        ['invDistEndDate', ''],
+        ['invDistSearch', ''],
+        ['invDistPickBy', 'ALL'],
+        ['invDistCheckBy', 'ALL'],
+        ['invDistSecurity', 'ALL'],
+        ['invDistStatus', 'ALL'],
+        ['invDistIncidentFilter', 'ALL']
+    ];
+    ids.forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+    });
+    applyInvDistFilters();
+}
+
+function initInvDistMonthYear() {
+    const startInput = document.getElementById('invDistStartDate');
+    if (!startInput || document.getElementById('invDistMonth')) return;
+
+    const now = new Date();
+    const currYear = now.getFullYear();
+
+    // Build Year options (currYear - 3 to currYear + 1)
+    let yearOpts = `<option value="">All Years</option>`;
+    for (let y = currYear + 1; y >= currYear - 3; y--) {
+        yearOpts += `<option value="${y}">${y}</option>`;
+    }
+
+    const months = [
+        ['01', 'Jan'], ['02', 'Feb'], ['03', 'Mar'], ['04', 'Apr'],
+        ['05', 'May'], ['06', 'Jun'], ['07', 'Jul'], ['08', 'Aug'],
+        ['09', 'Sep'], ['10', 'Oct'], ['11', 'Nov'], ['12', 'Dec']
+    ];
+    const monthOpts = `<option value="">All Months</option>` +
+        months.map(([val, label]) => `<option value="${val}">${label}</option>`).join('');
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'flex items-center gap-1.5';
+    wrapper.innerHTML = `
+        <select id="invDistMonth" onchange="onInvDistMonthYearChange()" title="Filter by Month"
+            class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-cyan-500 outline-none">
+            ${monthOpts}
+        </select>
+        <select id="invDistYear" onchange="onInvDistMonthYearChange()" title="Filter by Year"
+            class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-cyan-500 outline-none">
+            ${yearOpts}
+        </select>
+    `;
+
+    // Insert right before the From Date input's parent container
+    const targetNode = startInput.parentElement;
+    if (targetNode && targetNode.parentElement) {
+        targetNode.parentElement.insertBefore(wrapper, targetNode);
+    }
+}
+
+function onInvDistMonthYearChange() {
+    const monthEl = document.getElementById('invDistMonth');
+    const yearEl = document.getElementById('invDistYear');
+    const startEl = document.getElementById('invDistStartDate');
+    const endEl = document.getElementById('invDistEndDate');
+    if (!startEl || !endEl) return;
+
+    const month = monthEl ? monthEl.value : '';
+    let year = yearEl ? yearEl.value : '';
+
+    // If only month is picked, default year to current year
+    if (month && !year) {
+        year = String(new Date().getFullYear());
+        if (yearEl) yearEl.value = year;
+    }
+
+    if (year && month) {
+        const yNum = parseInt(year, 10);
+        const mNum = parseInt(month, 10);
+        const lastDay = new Date(yNum, mNum, 0).getDate();
+        startEl.value = `${year}-${month}-01`;
+        endEl.value = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+    } else if (year && !month) {
+        startEl.value = `${year}-01-01`;
+        endEl.value = `${year}-12-31`;
+    } else {
+        startEl.value = '';
+        endEl.value = '';
+    }
+
+    applyInvDistFilters();
+}
+
+function applyInvDistFilters() {
+    initInvDistMonthYear();
+    const dateType = document.getElementById('invDistDateType')?.value || 'invoiced';
+    const startDate = document.getElementById('invDistStartDate')?.value || '';
+    const endDate = document.getElementById('invDistEndDate')?.value || '';
+    const q = (document.getElementById('invDistSearch')?.value || '').trim().toLowerCase();
+    const pickBy = document.getElementById('invDistPickBy')?.value || 'ALL';
+    const checkBy = document.getElementById('invDistCheckBy')?.value || 'ALL';
+    const security = document.getElementById('invDistSecurity')?.value || 'ALL';
+    const status = document.getElementById('invDistStatus')?.value || 'ALL';
+    const incFilter = document.getElementById('invDistIncidentFilter')?.value || 'ALL';
+
+    filteredInvDistData = allInvDistData.filter(r => {
+        const rowDate = r[dateType] || '';
+        if (startDate && (!rowDate || rowDate < startDate)) return false;
+        if (endDate && (!rowDate || rowDate > endDate)) return false;
+        if (q && !(r.customerName.toLowerCase().includes(q) || r.invoiceNo.toLowerCase().includes(q))) return false;
+        if (pickBy !== 'ALL' && r.pickBy !== pickBy) return false;
+        if (checkBy !== 'ALL' && r.checkBy !== checkBy) return false;
+        if (security !== 'ALL' && r.checkedSecurity !== security) return false;
+        if (status !== 'ALL' && r.status !== status) return false;
+        if (incFilter === 'HAS_INCIDENT' && !(r.incident && r.incident.trim().length > 0)) return false;
+        return true;
+    });
+
+    const totalCount = filteredInvDistData.length;
+    const totalValue = filteredInvDistData.reduce((s, r) => s + r.invoiceValue, 0);
+    const totalBoxes = filteredInvDistData.reduce((s, r) => s + r.boxes, 0);
+    const totalIncidents = filteredInvDistData.filter(r => r.incident && r.incident.trim().length > 0).length;
+
+    const statusCounts = {};
+    filteredInvDistData.forEach(r => {
+        const k = r.status || 'Pending';
+        statusCounts[k] = (statusCounts[k] || 0) + 1;
+    });
+    const statusSummaryText = Object.entries(statusCounts)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(' • ') || '-';
+
+    document.getElementById('invDistStatCount').textContent = totalCount.toLocaleString();
+    document.getElementById('invDistStatValue').textContent = 'Rs. ' + totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('invDistStatBoxes').textContent = totalBoxes.toLocaleString();
+    document.getElementById('invDistStatStatus').textContent = statusSummaryText;
+    document.getElementById('invDistStatIncidents').textContent = totalIncidents.toLocaleString();
+
+    renderInvDistTable();
+}
+
+function renderInvDistTable() {
+    const tbody = document.getElementById('invDistTableBody');
+    if (!tbody) return;
+
+    if (filteredInvDistData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="13" class="text-center py-8 text-slate-400">No matching records found.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = filteredInvDistData.map((r, idx) => {
+        const hasInc = r.incident && r.incident.trim().length > 0;
+        const sLower = r.status.toLowerCase();
+        const badgeCls = sLower.includes('deliver')
+            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+            : (sLower.includes('cancel') || sLower.includes('return'))
+                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                : 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
+
+        return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/60 transition ${hasInc ? 'bg-rose-50/40 dark:bg-rose-950/20' : ''}">
+                <td class="p-2.5 font-extrabold text-cyan-600 dark:text-cyan-400 whitespace-nowrap">${r.invoiceNo || '-'}</td>
+                <td class="p-2.5 font-bold text-slate-900 dark:text-white">${r.customerName || '-'}</td>
+                <td class="p-2.5 text-right font-mono font-bold whitespace-nowrap">${r.invoiceValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                <td class="p-2.5 text-center font-bold">${r.boxes}</td>
+                <td class="p-2.5 font-mono text-[11px] whitespace-nowrap">${r.invoiced || '-'}</td>
+                <td class="p-2.5 font-mono text-[11px] whitespace-nowrap">${r.picked || '-'}</td>
+                <td class="p-2.5 font-semibold whitespace-nowrap">${r.pickBy || '-'}</td>
+                <td class="p-2.5 font-mono text-[11px] whitespace-nowrap">${r.checked || '-'}</td>
+                <td class="p-2.5 font-semibold whitespace-nowrap">${r.checkBy || '-'}</td>
+                <td class="p-2.5 font-semibold whitespace-nowrap">${r.checkedSecurity || '-'}</td>
+                <td class="p-2.5 font-mono text-[11px] whitespace-nowrap">${r.delivered || '-'}</td>
+                <td class="p-2.5 whitespace-nowrap">
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${badgeCls}">${r.status || 'Pending'}</span>
+                </td>
+                <td class="p-2.5 whitespace-nowrap">
+                    ${hasInc
+                        ? `<button type="button" onclick="openInvDistIncident(${idx})" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[10px] font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>View</button>`
+                        : `<span class="text-slate-400">—</span>`}
+                </td>
+            </tr>`;
+    }).join('');
+}
+
+function openInvDistIncident(idx) {
+    const r = filteredInvDistData[idx];
+    if (!r) return;
+    document.getElementById('invModalNo').textContent = r.invoiceNo || '-';
+    document.getElementById('invModalCustomer').textContent = r.customerName || '-';
+    document.getElementById('invModalText').textContent = r.incident || '-';
+    document.getElementById('invDistIncidentModal').classList.remove('hidden');
+}
 
 </script>
 
