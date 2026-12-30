@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Warehouse - Management Portal</title>
-    <!-- Tailwind CSS sesdfgfsewewssewdssd-->
+    <!-- Tailwind CSS sesdfgfsdssd-->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -186,7 +186,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.7d   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.7   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -368,7 +368,7 @@
      <div id="sectionsum" class="dashboard-card glass-card dark:bg-slate-400 border border-slate-900/80 dark:border-gray rounded-2xl p-2 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-2 text-center">
          <h4 class="font-extrabold text-base text-slate-900 dark:text-white dark:bg-slate-900 rounded-2xl p-2">Summary & Filters</h4>
          
-         <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-4" id="moduleCardsGrid">
+         <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="moduleCardsGrid">
          <!-- NEW: Total Plan Summary Card -->
 <div id="card-total-plan-summary" onclick="switchTab('totalPlanSummary')" class="dashboard-card glass-card dark:bg-slate-900 border dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
     <div class="w-18 h-12 rounded-2xl bg-emerald-800 text-white flex items-center justify-center text-xl font-bold border border-emerald-500/20">
@@ -394,19 +394,20 @@
  </div>
  
    
-        <!-- NEW: Invoice & Distribution Card -->
-<div id="card-invoice-distribution" onclick="switchTab('invoiceDistribution')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
-  <div class="w-18 h-12 rounded-2xl bg-cyan-800 text-white flex items-center justify-center text-xl font-bold border border-cyan-500/20">
-    <i class="fa-solid fa-boxes-packing"></i>
-  </div>
-  <div class="space-y-1">
-    <h4 class="font-bold text-base text-slate-900 dark:text-white">Invoice & Distribution</h4>
-    <p class="text-xs text-slate-500 dark:text-slate-400">Track invoiced, picked, checked & delivered orders with security & incident logs.</p>
-  </div>
-</div>
 
 
 
+
+              <div id="card-invoice-distribution" onclick="switchTab('invoiceDistribution')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
+           <div class="w-18 h-12 rounded-2xl bg-cyan-800 text-white flex items-center justify-center text-xl font-bold border border-cyan-500/20 ">
+             <i class="fa-solid text-gray-300 fa-boxes-packing"></i>
+           </div>
+           <div class="space-y-1">
+             <h4 class="font-bold text-base text-slate-900 dark:text-white">Invoice & Distribution</h4>
+             
+             <p class="text-xs text-slate-500 dark:text-slate-400">Track invoiced, picked, checked & delivered orders with security & incident logs.</p>
+           </div>
+         </div>
        
 
       <div id="card-attendance" onclick="switchTab('attendance')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-4 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
@@ -420,16 +421,6 @@
          </div>
      </div> 
      
-              <div id="card-delivery-schedule-summary" onclick="switchTab('deliveryScheduleSummary')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
-           <div class="w-18 h-12 rounded-2xl bg-gray-800 text-gray-600 dark:text-gray-400 flex items-center justify-center text-xl font-bold border border-gray-500/20  ">
-             <i class="fa-solid text-gray-300 fa-calendar-check"></i>
-           </div>
-           <div class="space-y-1">
-             <h4 class="font-bold text-base text-slate-900 dark:text-white">Delivery Schedule Summary</h4>
-             
-             <p class="text-xs text-slate-500 dark:text-slate-400">Filter dispatches by Date, Route, Driver, Helper, and Lorry..</p>
-           </div>
-         </div>
          
          
          
