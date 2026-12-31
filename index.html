@@ -186,7 +186,7 @@
         <div class="space-y-2 text-center sm:text-left">
             <span class="bg-black/20 text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">Main Control Panel</span>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight" id="dashboardWelcomeTitle">Welcome to Warehouse Portal</h2>
-            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.7   [ Develop By: HSDP ]</span>
+            <span class="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-extrabold">Enterprise 3.75   [ Develop By: HSDP ]</span>
         </div>
     </div>
 
@@ -393,7 +393,7 @@
              </div>
  
 
-          <div id="card-plan-performance" onclick="switchTab('invoiceDistribution')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
+          <div id="card-invoice-distribution" onclick="switchTab('invoiceDistribution')" class="dashboard-card glass-card dark:bg-slate-900 border border-slate-200/80 dark:border-slate-300 rounded-2xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
            <div class="w-18 h-12 rounded-2xl bg-cyan-800 text-white flex items-center justify-center text-xl font-bold border border-cyan-500/20 ">
              <i class="fa-solid text-gray-300 fa-boxes-packing"></i>
            </div>
@@ -2453,7 +2453,7 @@ window.addEventListener('popstate', (event) => {
         return;
     }
     
-    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'customerForm', 'vehicleMaintenance', 'leaveRequest', 'liveMap', 'planPerformance'];
+    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'customerForm', 'vehicleMaintenance', 'leaveRequest', 'liveMap', 'planPerformance', 'invoiceDistribution'];
     let currentActiveTab = 'dashboard';
     
     for (const s of activeSections) {
@@ -2831,7 +2831,7 @@ window.addEventListener('popstate', (event) => {
                 'totalPlanSummary': 'delivery plan',
                 'vehicleMaintenance': 'vehicle maintenance',
                 'planPerformance': 'delivery plan',
-                'invoiceDistribution': 'delivery plan',
+                'invoiceDistribution': 'invoice & distribution',
                 'liveMap': 'login activity & live map'
             };
             const requiredKeyword = moduleMap[tab];
@@ -4420,7 +4420,7 @@ function openReportModal() {
 function closeReportModal() {
     document.getElementById('reportModal').classList.add('hidden');
     
-    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'customerForm', 'vehicleMaintenance', 'leaveRequest', 'liveMap', 'planPerformance'];
+    const activeSections = ['dashboard', 'delivery', 'stock', 'vehicle', 'schedule', 'actionReport', 'deliveryPlan', 'deliverySummary', 'attendance', 'deliveryScheduleSummary', 'totalPlanSummary', 'customerForm', 'vehicleMaintenance', 'leaveRequest', 'liveMap', 'planPerformance','invoiceDistribution'];
     
     let currentTab = 'dashboard';
     for (const s of activeSections) {
@@ -8672,7 +8672,7 @@ function renderInvDistTable() {
                 : 'bg-amber-500/15 text-amber-600 dark:text-amber-400';
 
         return `
-            <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/60 transition ${hasInc ? 'bg-rose-50/40 dark:bg-rose-950/20' : ''}">
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/60 dark:bg-gray-950 transition ${hasInc ? 'bg-rose-50/40 dark:bg-rose-950/20' : ''}">
                 <td class="p-2.5 text-[12px] whitespace-nowrap">${formatInvDistDate(r.invoiced) || '-'}</td>
                 <td class="p-2.5 font-extrabold text-cyan-600 dark:text-cyan-400 whitespace-nowrap">${r.invoiceNo || '-'}</td>
                 <td class="p-2.5 font-bold text-slate-900 dark:text-white">${r.customerName || '-'}</td>
