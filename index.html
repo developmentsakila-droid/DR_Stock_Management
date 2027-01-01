@@ -2411,7 +2411,7 @@ function loadAdminModulesIfAuthorized() {
     loadScheduleSummaryData();
     loadAttendanceData();
     initPlanPerformance();
-    loadInvoiceDistributionData(false);
+
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -2903,7 +2903,7 @@ const sections = [
         
         
         else if (tab === 'invoiceDistribution') {
-  //loadInvoiceDistributionData(false);
+  loadInvoiceDistributionData(false);
   document.getElementById('backToDashBtn').classList.toggle('hidden', tab === 'invoiceDistribution');
 }
         
