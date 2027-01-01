@@ -306,6 +306,7 @@
 
 <a href="https://developmentsakila-droid.github.io/Picking-Checking-Target-Work-Study-System/" target="_blank" rel="noopener noreferrer"
    id="card-work-study"
+   onclick="return checkWorkStudyAccess(event)"
    class="dashboard-card glass-card dark:bg-gray-900 border border-slate-200/80 dark:border-slate-700 rounded-3xl p-6 cursor-pointer shadow-2xl shadow-black flex flex-col justify-between space-y-4">
     <div class="w-12 h-12 rounded-2xl bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 flex items-center justify-center text-xl font-bold border border-yellow-500/20">
         <i class="fa-solid fa-stopwatch"></i>
@@ -2778,7 +2779,17 @@ window.addEventListener('popstate', (event) => {
         switchTab('dashboard');
     }
 
-   function applyAccessControl() {
+    function checkWorkStudyAccess(e) {
+    const userLevel = String(loggedInUser?.user_level || '').trim().toLowerCase();
+    if (!access1.includes(userLevel)) {
+        if (e) e.preventDefault();
+        alert("Access denied to this module.");
+        return false;
+    }
+    return true;
+}
+    
+function applyAccessControl() {
   const modules = [
     { id: 'card-delivery', keyword: 'delivery finder' },
     { id: 'card-stock', keyword: 'stock count & qa' },
@@ -2795,33 +2806,52 @@ window.addEventListener('popstate', (event) => {
     { id: 'card-invoice-distribution', keyword: 'invoice & distribution' },
     { id: 'card-vehicle-maintenance', keyword: 'vehicle maintenance' }
   ];
-  
-  const perms = Array.isArray(window.userPermissions) ?
-    window.userPermissions :
-    (typeof userPermissions !== 'undefined' && Array.isArray(userPermissions) ? userPermissions : []);
-  
+
+  const perms = Array.isArray(window.userPermissions)
+    ? window.userPermissions
+    : (typeof userPermissions !== 'undefined' && Array.isArray(userPermissions) ? userPermissions : []);
+
   const normalizePerm = (s) =>
-  String(s ?? '')
-  .toLowerCase()
-  .replace(/&/g, 'and')
-  .replace(/\s+/g, ' ')
-  .trim();
+    String(s ?? '')
+      .toLowerCase()
+      .replace(/&/g, 'and')
+      .replace(/\s+/g, ' ')
+      .trim();
 
-const normalizedPerms = perms.map(normalizePerm).filter(Boolean);
-const hasAllAccess = normalizedPerms.includes('all');
+  const normalizedPerms = perms.map(normalizePerm).filter(Boolean);
+  const hasAllAccess = normalizedPerms.includes('all');
 
-modules.forEach((mod) => {
-  const cardEl = document.getElementById(mod.id);
-  if (!cardEl) return;
-  
-  const keyword = normalizePerm(mod.keyword);
-  const hasAccess =
-    hasAllAccess ||
-    normalizedPerms.some((p) => keyword.includes(p) || p.includes(keyword));
-  
-  cardEl.style.display = hasAccess ? '' : 'none';
-});
+  modules.forEach((mod) => {
+    const cardEl = document.getElementById(mod.id);
+    if (!cardEl) return;
 
+    const keyword = normalizePerm(mod.keyword);
+    const hasAccess =
+      hasAllAccess ||
+      normalizedPerms.some((p) => keyword.includes(p) || p.includes(keyword));
+
+    cardEl.style.display = hasAccess ? '' : 'none';
+  });
+
+  // Restrict #card-work-study strictly to executive and manager
+  const workStudyCard = document.getElementById('card-work-study');
+  if (workStudyCard) {
+    const activeUser =
+      typeof loggedInUser !== 'undefined' && loggedInUser
+        ? loggedInUser
+        : window.loggedInUser;
+    const userLevel = String(activeUser?.user_level ?? '')
+      .toLowerCase()
+      .trim();
+    const allowedLevels =
+      Array.isArray(window.access1)
+        ? window.access1.map((lvl) => String(lvl).toLowerCase().trim())
+        : (typeof access1 !== 'undefined' && Array.isArray(access1)
+            ? access1.map((lvl) => String(lvl).toLowerCase().trim())
+            : ['executive', 'manager']);
+
+    workStudyCard.style.display = allowedLevels.includes(userLevel) ? '' : 'none';
+  }
 }
     
     
